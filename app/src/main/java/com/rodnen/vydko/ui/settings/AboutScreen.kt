@@ -1,0 +1,500 @@
+package com.rodnen.vydko.ui.settings
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rodnen.vydko.R
+import com.rodnen.vydko.config.Constants
+import com.rodnen.vydko.core.Formatters
+import com.rodnen.vydko.domain.UpdateResult
+import com.rodnen.vydko.ui.common.GlassCard
+import com.rodnen.vydko.ui.common.SectionTitle
+import com.rodnen.vydko.ui.common.SubScreen
+import com.rodnen.vydko.ui.main.MainViewModel
+import com.rodnen.vydko.ui.main.VersionState
+import com.rodnen.vydko.ui.preview.ScreenPreviews
+import com.rodnen.vydko.ui.preview.VydkoPreview
+import com.rodnen.vydko.ui.theme.AppIcon
+import com.rodnen.vydko.ui.theme.Vydko
+import com.rodnen.vydko.ui.theme.glass
+import kotlin.math.ceil
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.style.TextOverflow
+
+internal fun openUrl(ctx: android.content.Context, url: String) {
+    runCatching {
+        ctx.startActivity(
+            Intent(
+                Intent.ACTION_VIEW, Uri.parse(url)
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+}
+
+/** Stateful-обгортка: читає стан із [MainViewModel] і малює [AboutScreenContent]. */
+@Composable
+fun AboutScreen(vm: MainViewModel, onBack: () -> Unit, onPermissions: () -> Unit) {
+    LaunchedEffect(Unit) { vm.loadAboutInfo() }
+
+    AboutScreenContent(
+        appVersion = vm.appVersion,
+        cacheBytes = vm.cacheBytes,
+        versionState = vm.versionState,
+        bannerUrl = vm.update?.url,
+        onCheckUpdate = { vm.checkUpdate() },
+        onClearCache = { vm.clearCache() },
+        onBack = onBack,
+        onPermissions = onPermissions
+    )
+}
+
+@Composable
+private fun AboutScreenContent(
+    appVersion: String,
+    cacheBytes: Long,
+    versionState: VersionState,
+    /** Посилання з банера оновлення (якщо воно вже відоме). */
+    bannerUrl: String?,
+    onCheckUpdate: () -> Unit,
+    onClearCache: () -> Unit,
+    onBack: () -> Unit,
+    onPermissions: () -> Unit
+) {
+    val c = Vydko.colors
+    val ctx = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val fmt = remember(locale) { Formatters(locale) }
+
+    val installDate = remember {
+        runCatching {
+            ctx.packageManager.getPackageInfo(
+                ctx.packageName, 0
+            ).firstInstallTime
+        }.getOrNull()
+    }
+
+    SubScreen(stringResource(R.string.dialog_about_title), onBack) {
+        GlassCard {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(72.dp)
+                        .glass(RoundedCornerShape(20.dp))
+                        .background(c.appIconBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(painterResource(R.drawable.ic_app_logo), null, Modifier.size(50.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.ext_name),
+                    color = c.text,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    stringResource(R.string.app_description),
+                    color = c.textSecondary,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        GlassCard {
+            InfoLine(R.drawable.ic_info, stringResource(R.string.about_version), appVersion)
+
+            HorizontalDivider(color = c.glassBorderSubtle)
+
+            InfoLine(
+                R.drawable.ic_puzzle_piece,
+                stringResource(R.string.dialog_about_extension_id),
+                ctx.packageName
+            )
+
+            HorizontalDivider(color = c.glassBorderSubtle)
+
+            InfoLine(
+                R.drawable.ic_calendar,
+                stringResource(R.string.dialog_about_install_date),
+                if (installDate != null) fmt.formatFullDate(installDate) else stringResource(R.string.install_date_unknown)
+            )
+
+            HorizontalDivider(color = c.glassBorderSubtle)
+
+            InfoLine(
+                icon = R.drawable.ic_github,
+                label = stringResource(R.string.github_repo),
+                value = Constants.GITHUB_URL.removePrefix("https://"),
+                action = InfoAction.EXTERNAL,
+                onClick = { openUrl(ctx, Constants.GITHUB_URL) }
+            )
+
+            HorizontalDivider(color = c.glassBorderSubtle)
+
+            InfoLine(
+                icon = R.drawable.ic_shield,
+                label = stringResource(R.string.dialog_about_permissions),
+                value = stringResource(R.string.dialog_about_view),
+                action = InfoAction.SCREEN,
+                onClick = onPermissions
+            )
+        }
+
+        // Кеш
+        GlassCard {
+            InfoLine(
+                R.drawable.ic_clear,
+                stringResource(R.string.dialog_about_app_cache),
+                fmt.formatBytes(cacheBytes)
+            )
+            TextButton(
+                onClick = onClearCache,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glass(RoundedCornerShape(14.dp))
+                    .background(c.dangerBg)
+            ) {
+                Text(stringResource(R.string.dialog_about_clear_cache), color = c.danger)
+            }
+        }
+
+        // Оновлення
+        val state = versionState
+        val text: String? = when (state) {
+            VersionState.Idle -> null
+            VersionState.Checking -> stringResource(R.string.loading)
+            is VersionState.Done -> when (val r = state.result) {
+                is UpdateResult.Success -> when (r.cmp) {
+                    -1 -> stringResource(R.string.version_state_available, r.latestVer)
+                    0 -> stringResource(R.string.version_state_current)
+                    1 -> stringResource(R.string.version_state_newer)
+                    else -> stringResource(R.string.version_state_unknown)
+                }
+
+                is UpdateResult.RateLimited -> {
+                    val min =
+                        maxOf(1, ceil((r.resetAt - System.currentTimeMillis()) / 60000.0).toInt())
+                    stringResource(R.string.version_rate_limit, min.toString())
+                }
+
+                is UpdateResult.Failure -> stringResource(
+                    R.string.version_check_error_reason,
+                    r.message.asString()
+                )
+            }
+        }
+
+        Column(
+            Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TextButton(
+                onClick = onCheckUpdate,
+                enabled = state !is VersionState.Checking,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glass(RoundedCornerShape(14.dp))
+                    .background(c.accent)
+            ) {
+                Text(
+                    stringResource(R.string.dialog_about_check_update), color = c.textForAccent
+                )
+                Spacer(Modifier.width(8.dp))
+                AppIcon(R.drawable.ic_refresh, tint = c.textForAccent, size = 18.dp)
+            }
+
+            val done = (state as? VersionState.Done)?.result as? UpdateResult.Success
+            val url = done?.takeIf { it.cmp == -1 }?.url ?: bannerUrl
+            if (url != null) {
+                TextButton(
+                    onClick = { openUrl(ctx, url) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glass(RoundedCornerShape(14.dp))
+                        .background(c.accent)
+                ) {
+                    Text(
+                        stringResource(R.string.version_available_message).trim(),
+                        color = c.textForAccent
+                    )
+                }
+            }
+
+            if (text != null) {
+                Text(
+                    text,
+                    color = c.textSecondary,
+                    fontSize = 14.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+/** Що відбувається після натискання на рядок. Визначає іконку в кінці. */
+enum class InfoAction {
+    NONE,       // лише інформація, без іконки і без кліку
+    SCREEN,     // відкриває інший екран у застосунку → стрілка
+    EXTERNAL    // відкриває браузер/зовнішній застосунок → значок "відкрити"
+}
+
+@Composable
+private fun InfoLine(
+    icon: Int,
+    label: String,
+    value: String,
+    action: InfoAction = InfoAction.NONE,
+    onClick: (() -> Unit)? = null
+) {
+    val c = Vydko.colors
+    val clickable = action != InfoAction.NONE && onClick != null
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (clickable) Modifier.clickable(onClick = onClick!!) else Modifier)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon(icon, tint = c.text, size = 20.dp)
+        Spacer(Modifier.width(10.dp))
+        Text(label, color = c.text, fontSize = 12.sp)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            value,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = if (clickable) c.accentText else c.text,
+            fontSize = 12.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
+        )
+        when (action) {
+            InfoAction.SCREEN -> AppIcon(
+                R.drawable.ic_arrow_next,
+                tint = c.accentText,
+                size = 16.dp,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+            InfoAction.EXTERNAL -> AppIcon(
+                R.drawable.ic_open_external,
+                tint = c.accentText,
+                size = 16.dp,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+            InfoAction.NONE -> Unit
+        }
+    }
+}
+
+@Composable
+fun PermissionsScreen(onBack: () -> Unit) {
+    val c = Vydko.colors
+    val hosts = listOf(
+        "app.yasno.ua" to R.drawable.ic_yasno,
+        "www.dtek-dnem.com.ua" to R.drawable.ic_dtek,
+        "www.dtek-kem.com.ua" to R.drawable.ic_dtek,
+        "api.github.com" to R.drawable.ic_github,
+        "docs.google.com" to R.drawable.ic_google
+    )
+    val perms = listOf(
+        R.drawable.ic_globe to R.string.permission_internet,
+        R.drawable.ic_bell to R.string.permission_notifications,
+        R.drawable.ic_alarm to R.string.permission_exact_alarms,
+        R.drawable.ic_clock to R.string.permission_boot
+    )
+    SubScreen(stringResource(R.string.dialog_permissions_title), onBack) {
+        GlassCard {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .glass(RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AppIcon(R.drawable.ic_globe, tint = c.accentText, size = 22.dp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(
+                    Modifier.weight(1f)
+                ) {
+                    Text(
+                        stringResource(R.string.dialog_permissions_host_title),
+                        color = c.textSecondary,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        stringResource(R.string.dialog_permissions_host_description),
+                        color = c.textSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+
+            }
+
+            HorizontalDivider(color = c.glassBorderSubtle)
+
+            hosts.forEachIndexed() { index, (host, icon) ->
+                if (index > 0) HorizontalDivider(color = c.glassBorderSubtle)
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (index == 3) {
+                        AppIcon(icon, tint = c.text, size = 22.dp)
+                    } else {
+                        Image(painterResource(icon), null, Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.size(10.dp))
+                    Text(host, color = c.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.size(10.dp))
+                    Text(
+                        stringResource(R.string.dialog_permissions_allowed),
+                        color = c.ok,
+                        fontSize = 12.sp
+                    )
+                    Spacer(Modifier.size(10.dp))
+                    AppIcon(R.drawable.ic_check, tint = c.ok, size = 18.dp)
+                }
+            }
+        }
+
+        GlassCard {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .glass(RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AppIcon(R.drawable.ic_lock, tint = c.accentText, size = 22.dp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(
+                    Modifier.weight(1f)
+                ) {
+                    Text(
+                        stringResource(R.string.dialog_permissions_android_title),
+                        color = c.textSecondary,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        stringResource(R.string.dialog_permissions_extension_description),
+                        color = c.textSecondary,
+                        fontSize = 11.sp
+                    )
+
+                }
+
+            }
+
+            HorizontalDivider(color = c.glassBorderSubtle)
+
+            perms.forEachIndexed { index, (icon, name) ->
+                if (index > 0) HorizontalDivider(color = c.glassBorderSubtle)
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(icon, tint = c.text, size = 20.dp)
+                    Spacer(Modifier.size(10.dp))
+                    Text(
+                        stringResource(name),
+                        color = c.text,
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.size(10.dp))
+                    Text(
+                        stringResource(R.string.dialog_permissions_allowed),
+                        color = c.ok,
+                        fontSize = 12.sp
+                    )
+                    Spacer(Modifier.size(10.dp))
+                    AppIcon(R.drawable.ic_check, tint = c.ok, size = 18.dp)
+                }
+            }
+        }
+
+        GlassCard {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppIcon(R.drawable.ic_info, tint = c.text, size = 22.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.dialog_permissions_disclaimer),
+                    color = c.textSecondary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+// --- Preview ---
+
+@Composable
+private fun PreviewAbout(versionState: VersionState, bannerUrl: String? = null) =
+    VydkoPreview(fillScreen = true) {
+        AboutScreenContent(
+            appVersion = "1.0.0",
+            cacheBytes = 48_231L,
+            versionState = versionState,
+            bannerUrl = bannerUrl,
+            onCheckUpdate = {},
+            onClearCache = {},
+            onBack = {},
+            onPermissions = {})
+    }
+
+@ScreenPreviews
+@Composable
+private fun AboutScreenIdlePreview() = PreviewAbout(VersionState.Idle)
+
+@ScreenPreviews
+@Composable
+private fun AboutScreenUpdateAvailablePreview() = PreviewAbout(
+    VersionState.Done(
+        UpdateResult.Success(
+            cmp = -1, latestVer = "1.2.0", url = "https://github.com"
+        )
+    ), bannerUrl = "https://github.com"
+)
+
+@ScreenPreviews
+@Composable
+private fun PermissionsScreenPreview() = VydkoPreview(fillScreen = true) {
+    PermissionsScreen(onBack = {})
+}

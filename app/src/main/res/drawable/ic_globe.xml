@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="800"
+    android:viewportHeight="800">
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="60"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M100 400H266.667M100 400C100 565.687 234.315 700 400 700M100 400C100 234.315 234.315 100 400 100M266.667 400H533.333M266.667 400C266.667 565.687 326.362 700 400 700M266.667 400C266.667 234.315 326.362 100 400 100M400 700C473.637 700 533.333 565.687 533.333 400M400 700C565.687 700 700 565.687 700 400M400 100C473.637 100 533.333 234.315 533.333 400M400 100C565.687 100 700 234.315 700 400M533.333 400H700" />
+</vector>

@@ -1,0 +1,551 @@
+package com.rodnen.vydko.ui.common
+
+import android.annotation.SuppressLint
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rodnen.vydko.R
+import com.rodnen.vydko.ui.preview.ThemePreviews
+import com.rodnen.vydko.ui.preview.VydkoPreview
+import com.rodnen.vydko.ui.theme.AppIcon
+import com.rodnen.vydko.ui.theme.GlassIconButton
+import com.rodnen.vydko.ui.theme.Vydko
+import com.rodnen.vydko.ui.theme.glass
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+
+/** Загальний каркас підекрана: кнопка «назад», заголовок, прокручуваний вміст. */
+@Composable
+fun SubScreen(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    scroll: Boolean = true,
+    bottomBar: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit
+) {
+    val c = Vydko.colors
+    val scrollState = rememberScrollState()
+    val fadeHeight = 32.dp
+
+    val fadeAlpha by animateFloatAsState(
+        targetValue = if (scroll && scrollState.canScrollBackward) 1f else 0f,
+        label = "topFade"
+    )
+
+    Box(Modifier.fillMaxSize()) {
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) {
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp, horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassIconButton(
+                    R.drawable.ic_arrow_back,
+                    stringResource(R.string.back),
+                    onBack
+                )
+
+                Spacer(Modifier.width(8.dp))
+
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .glass(RoundedCornerShape(50))
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        title,
+                        color = c.text,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.width(8.dp + 40.dp))
+            }
+
+            Column(
+                modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                content()
+                if (bottomBar == null) {
+                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                }
+            }
+            bottomBar?.let {
+                Box(Modifier.navigationBarsPadding()) { it() }
+            }
+        }
+
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(fadeHeight)
+                .graphicsLayer { alpha = fadeAlpha }
+                .background(
+                    Brush.verticalGradient(
+                        0f to c.scene,
+                        0.35f to c.scene.copy(alpha = 0.85f),
+                        1f to c.scene.copy(alpha = 0f)
+                    )
+                )
+        )
+    }
+}
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(
+        text, color = Vydko.colors.textSecondary, fontSize = 14.sp,
+        modifier = Modifier.padding(start = 20.dp, top = 10.dp)
+    )
+}
+
+@Composable
+fun SectionDescription(text: String) {
+    Text(
+        text, color = Vydko.colors.textSecondary, fontSize = 12.sp,
+        modifier = Modifier.padding(start = 20.dp, top = 5.dp)
+    )
+}
+
+
+@Composable
+fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) { content() }
+}
+
+/** Спільна розмітка рядка. Різниця між типами лише в [modifier] (скло чи без). */
+@Composable
+private fun SettingsRowContent(
+    modifier: Modifier,
+    @DrawableRes icon: Int,
+    title: String,
+    value: String?,
+    danger: Boolean,
+    showDot: Boolean,
+    showArrow: Boolean,
+    showChevron: Boolean,
+    originalIconColor: Boolean,
+    onClick: () -> Unit
+) {
+    val c = Vydko.colors
+    val iconTint = when {
+        originalIconColor -> Color.Unspecified
+        danger -> c.danger
+        else -> c.textSecondary
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon(icon, tint = iconTint, size = 22.dp)
+        Spacer(Modifier.width(14.dp))
+        Text(title, color = c.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        if (value != null)
+            Text(
+                value,
+                color = c.textSecondary,
+                fontSize = 14.sp,
+            )
+        if (showDot) {
+            Box(
+                Modifier
+                    .padding(start = 8.dp)
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(c.accent)
+            )
+        }
+        if (showArrow) {
+            AppIcon(
+                R.drawable.ic_arrow_next,
+                tint = c.textSecondary,
+                size = 16.dp,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+
+        if (showChevron) {
+            AppIcon(
+                R.drawable.ic_chevron_up_down,
+                tint = c.textSecondary,
+                size = 16.dp,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+    }
+}
+
+/** Окремий рядок зі склом. */
+@Composable
+fun SettingsRow(
+    @DrawableRes icon: Int,
+    title: String,
+    value: String? = null,
+    danger: Boolean = false,
+    showDot: Boolean = false,
+    showArrow: Boolean = false,
+    showChevron: Boolean = false,
+    originalIconColor: Boolean = false,
+    onClick: () -> Unit
+) {
+    SettingsRowContent(
+        modifier = Modifier.glass(RoundedCornerShape(16.dp)), // скло є лише в окремому рядку
+        icon = icon, title = title, value = value, danger = danger,
+        showDot = showDot, showArrow = showArrow, showChevron = showChevron,
+        originalIconColor = originalIconColor, onClick = onClick
+    )
+}
+
+/** Рядок для групи: та сама розмітка, але БЕЗ .glass (скло дає [SettingsGroup]). */
+@Composable
+fun GroupedSettingsRow(
+    @DrawableRes icon: Int,
+    title: String,
+    value: String? = null,
+    danger: Boolean = false,
+    showDot: Boolean = false,
+    showArrow: Boolean = false,
+    showChevron: Boolean = false,
+    originalIconColor: Boolean = false,
+    onClick: () -> Unit
+) {
+    SettingsRowContent(
+        modifier = Modifier, // без .glass
+        icon = icon, title = title, value = value, danger = danger,
+        showDot = showDot, showArrow = showArrow, showChevron = showChevron,
+        originalIconColor = originalIconColor, onClick = onClick
+    )
+}
+
+/** Дані одного рядка групи (ті самі параметри, що й у SettingsRow). */
+data class SettingsItem(
+    @DrawableRes val icon: Int,
+    val title: String,
+    val value: String? = null,
+    val danger: Boolean = false,
+    val showDot: Boolean = false,
+    val showArrow: Boolean = false,
+    val showChevron: Boolean = false,
+    val originalIconColor: Boolean = false,
+    val onClick: () -> Unit
+)
+
+/** Згрупований блок: одна скляна капсула, між рядками горизонтальні роздільники. */
+@Composable
+fun SettingsGroup(items: List<SettingsItem>, modifier: Modifier = Modifier) {
+    val c = Vydko.colors
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .glass(shape)
+            .clip(shape) // щоб ripple не вилазив за заокруглення крайніх рядків
+    ) {
+        items.forEachIndexed { i, item ->
+            if (i > 0) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 1.dp,
+                    color = c.glassBorderSubtle
+                )
+            }
+            GroupedSettingsRow(
+                icon = item.icon,
+                title = item.title,
+                value = item.value,
+                danger = item.danger,
+                showDot = item.showDot,
+                showArrow = item.showArrow,
+                showChevron = item.showChevron,
+                originalIconColor = item.originalIconColor,
+                onClick = item.onClick
+            )
+        }
+    }
+}
+
+@Composable
+fun <T> ChoiceDialog(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val c = Vydko.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.dialogBg,
+        title = { Text(title, color = c.text) },
+        text = {
+            Column {
+                options.forEach { (value, label) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(value); onDismiss() }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = value == selected,
+                            onClick = { onSelect(value); onDismiss() },
+                            colors = RadioButtonDefaults.colors(selectedColor = c.accent)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, color = c.text)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+    )
+}
+
+/** Шторка, що виїжджає знизу. [columns] > 1 показує варіанти сіткою (зручно для черг). */
+@SuppressLint("ConfigurationScreenWidthHeight")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> OptionsBottomSheet(
+    title: String? = null,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+    columns: Int = 1,
+    fullWidthIndices: Set<Int> = emptySet()
+) {
+    val c = Vydko.colors
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = c.dialogBg,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Box(
+            Modifier
+                .heightIn(max = maxHeight)
+                .navigationBarsPadding()
+        ) {
+            OptionsSheetContent(title, options, selected, columns, fullWidthIndices) { value ->
+                onSelect(value)
+                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+            }
+        }
+    }
+}
+
+@Composable
+fun <T> OptionsSheetContent(
+    title: String? = null,
+    options: List<Pair<T, String>>,
+    selected: T,
+    columns: Int = 1,
+    fullWidthIndices: Set<Int> = emptySet(),
+    onSelect: (T) -> Unit
+) {
+    val c = Vydko.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp)
+    ) {
+        if (title != null) {
+            if (title.isNotEmpty()) {
+                Text(
+                    title, color = c.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+            }
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            modifier = Modifier.weight(1f, fill = false)
+        ) {
+            itemsIndexed(
+                options,
+                span = { index, _ ->
+                    GridItemSpan(if (index in fullWidthIndices) maxLineSpan else 1)
+                }
+            ) { _, (value, label) ->
+                val isSelected = value == selected
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (isSelected) {
+                                Modifier.glass(RoundedCornerShape(14.dp), highlighted = true)
+                            } else Modifier
+                        )
+                        .clickable { onSelect(value) }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    contentAlignment = if (columns > 1) Alignment.Center else Alignment.CenterStart
+                ) {
+                    Text(
+                        label,
+                        color = if (isSelected) c.accentText else c.text,
+                        fontSize = 16.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+    }
+}
+// --- Preview ---
+
+@ThemePreviews
+@Composable
+private fun SubScreenPreview() = VydkoPreview {
+    Box(Modifier.height(360.dp)) {
+        SubScreen(title = "Налаштування", onBack = {}) {
+            SectionTitle("Загальні")
+            SettingsGroup(
+                listOf(
+
+                    SettingsItem(R.drawable.ic_building, "Постачальник", "Yasno", onClick = {}, showChevron = true),
+                    SettingsItem(R.drawable.ic_globe, "Мова", "Українська", onClick = {}, showChevron = true),
+                )
+            )
+
+            SectionTitle("Інше")
+            SettingsRow(R.drawable.ic_bug, "Повідомити про помилку", danger = true, showArrow = true) {}
+            SectionDescription("Опишіть проблему")
+        }
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun GlassCardPreview() = VydkoPreview {
+    GlassCard {
+        Text("Заголовок картки", color = Vydko.colors.text, fontSize = 16.sp)
+        Text(
+            "Другорядний текст усередині скляної картки",
+            color = Vydko.colors.textSecondary,
+            fontSize = 13.sp
+        )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun SettingsRowPreview() = VydkoPreview {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsRow(R.drawable.ic_globe, "Мова", "Українська") {}
+        SettingsRow(R.drawable.ic_info, "Про застосунок", showDot = true, showArrow = true) {}
+        SettingsRow(R.drawable.ic_bug, "Повідомити про помилку", danger = true) {}
+    }
+}
+
+/*@ThemePreviews
+@Composable
+private fun ChoiceDialogPreview() = VydkoPreview {
+    ChoiceDialog(
+        title = "Тема",
+        options = listOf("system" to "Системна", "light" to "Світла", "dark" to "Темна"),
+        selected = "system", onSelect = {}, onDismiss = {}
+    )
+}*/
+
+@ThemePreviews
+@Composable
+private fun OptionsSheetContentPreview() = VydkoPreview {
+    Column(Modifier.background(Vydko.colors.dialogBg)) {
+        OptionsSheetContent(
+            title = "Черга",
+            options = listOf("all" to "Усі") + (1..6).flatMap { g -> (1..2).map { "$g.$it" to "$g.$it" } },
+            selected = "3.1", columns = 2, fullWidthIndices = setOf(0), onSelect = {}
+        )
+    }
+}

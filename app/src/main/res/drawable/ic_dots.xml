@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="800"
+    android:viewportHeight="800">
+    <path
+        android:fillColor="#000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="60"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M357 657.143C357 680.813 376.187 700 399.857 700C423.527 700 442.714 680.813 442.714 657.143C442.714 633.473 423.527 614.286 399.857 614.286C376.187 614.286 357 633.473 357 657.143Z" />
+    <path
+        android:fillColor="#000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="60"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M357 400C357 423.67 376.187 442.857 399.857 442.857C423.527 442.857 442.714 423.67 442.714 400C442.714 376.33 423.527 357.143 399.857 357.143C376.187 357.143 357 376.33 357 400Z" />
+    <path
+        android:fillColor="#000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="60"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M357 142.857C357 166.526 376.187 185.714 399.857 185.714C423.527 185.714 442.714 166.526 442.714 142.857C442.714 119.188 423.527 100 399.857 100C376.187 100 357 119.188 357 142.857Z" />
+</vector>

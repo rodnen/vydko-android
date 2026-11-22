@@ -21,9 +21,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -36,10 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.rodnen.vydko.ui.common.ToastHost
+import com.rodnen.vydko.ui.common.ToastState
 import com.rodnen.vydko.ui.main.MainScreen
 import com.rodnen.vydko.ui.main.MainViewModel
 import com.rodnen.vydko.ui.settings.AboutScreen
@@ -91,7 +89,7 @@ private fun AppRoot() {
     val vm: MainViewModel = viewModel(factory = MainViewModel.Factory)
     val nav = rememberNavController()
     val ctx = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
+    val toast = remember { ToastState() }
 
     // Оновлення даних при поверненні в застосунок + фонове оновлення статусу будинку (DTEK).
     val owner = LocalLifecycleOwner.current
@@ -104,7 +102,7 @@ private fun AppRoot() {
 
     // Короткі повідомлення (toast) із ViewModel.
     LaunchedEffect(vm) {
-        vm.toasts.collect { snackbar.showSnackbar(it.asString(ctx)) }
+        vm.toasts.collect { launch { toast.show(it) } }
     }
 
     val slideSpring = spring<IntOffset>(
@@ -120,27 +118,27 @@ private fun AppRoot() {
         NavHost(
             nav,
             startDestination = Routes.MAIN,
-            // Новий екран виїжджає справа з підстрибуванням
+            // Новий екран виїжджає справа
             enterTransition = {
                 slideInHorizontally(slideSpring) { it } +
-                        scaleIn(scaleSpring, initialScale = 0.92f)
+                        scaleIn(scaleSpring, initialScale = 1f)
             },
             // Поточний екран трохи відсувається вліво й зменшується
             exitTransition = {
                 slideOutHorizontally(tween(300)) { -it / 4 } +
-                        scaleOut(tween(300), targetScale = 0.95f) +
+                        scaleOut(tween(300), targetScale = 1f) +
                         fadeOut(tween(300))
             },
             // Повернення: попередній екран повертається з лівого боку
             popEnterTransition = {
                 slideInHorizontally(slideSpring) { -it / 4 } +
-                        scaleIn(scaleSpring, initialScale = 0.95f) +
+                        scaleIn(scaleSpring, initialScale = 1f) +
                         fadeIn(tween(300))
             },
             // Закриваємий екран виїжджає вправо
             popExitTransition = {
                 slideOutHorizontally(tween(300)) { it } +
-                        scaleOut(tween(300), targetScale = 0.92f)
+                        scaleOut(tween(300), targetScale = 1f)
             }
         ) {
             composable(Routes.MAIN) { MainScreen(vm, onOpenSettings = { nav.navigate(Routes.SETTINGS) }) }
@@ -168,15 +166,9 @@ private fun AppRoot() {
             composable(Routes.BUG) { BugReportScreen(vm) { nav.popBackStack() } }
         }
 
-        SnackbarHost(
-            snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp)
-        ) { data ->
-            Snackbar(
-                data,
-                containerColor = c.glassStrong,
-                contentColor = c.text
-            )
-        }
+        ToastHost(
+            toast,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp)
+        )
     }
 }

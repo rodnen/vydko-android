@@ -21,10 +21,12 @@ import com.rodnen.vydko.core.UiText
 import com.rodnen.vydko.data.local.NotificationSettings
 import com.rodnen.vydko.data.local.ThemeMode
 import com.rodnen.vydko.domain.ScheduleData
-import com.rodnen.vydko.domain.Selection
 import com.rodnen.vydko.domain.SelectManager
+import com.rodnen.vydko.domain.Selection
 import com.rodnen.vydko.domain.UpdateResult
 import com.rodnen.vydko.domain.address.AddressManager
+import com.rodnen.vydko.ui.common.ToastKind
+import com.rodnen.vydko.ui.common.ToastMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -62,8 +64,8 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     /** Початок сьогоднішньої доби — для підписів дат; оновлюється при поверненні в застосунок. */
     var clock by mutableLongStateOf(System.currentTimeMillis()); private set
 
-    private val _toasts = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
-    val toasts: SharedFlow<UiText> = _toasts
+    private val _toasts = MutableSharedFlow<ToastMessage>(extraBufferCapacity = 8)
+    val toasts: SharedFlow<ToastMessage> = _toasts
 
     val selection: StateFlow<Selection> get() = select.state
     val notificationSettings = c.settings.notificationSettingsFlow
@@ -78,7 +80,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
         service = c.addressService,
         selectedGroup = { select.state.value.group },
         onGroupSelected = { g -> select.setGroup(g); loadData() },
-        onError = { _toasts.tryEmit(it) }
+        onError = { toast(it, ToastKind.ERROR) }
     )
 
     private var loadJob: Job? = null
@@ -169,7 +171,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
             val remaining = Constants.REFRESH_MIN_DURATION_MS - (System.currentTimeMillis() - started)
             if (remaining > 0) delay(remaining)
             refreshing = false
-            _toasts.tryEmit(UiText.res(R.string.updated))
+            toast(UiText.res(R.string.updated), ToastKind.INFO)
         }
     }
 
@@ -182,7 +184,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             c.settings.saveNotificationSettings(s)
             c.notificationScheduler.applySettings()
-            _toasts.tryEmit(UiText.res(R.string.dialog_timer_saved))
+            toast(UiText.res(R.string.dialog_timer_saved), ToastKind.SUCCESS)
         }
     }
 
@@ -198,7 +200,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
             cache.clearAddressCaches()
             delay(400)
             cacheBytes = c.settings.sizeBytes()
-            _toasts.tryEmit(UiText.res(R.string.dialog_cache_cleared))
+            toast(UiText.res(R.string.dialog_cache_cleared), ToastKind.SUCCESS)
         }
     }
 
@@ -215,7 +217,9 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     suspend fun sendBugReport(problem: String, steps: String) =
         c.bugReporter.submit(problem, steps, select.state.value.provider.id)
 
-    fun toast(text: UiText) { _toasts.tryEmit(text) }
+    fun toast(text: UiText, kind: ToastKind = ToastKind.INFO) {
+        _toasts.tryEmit(ToastMessage(text, kind))
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

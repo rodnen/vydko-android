@@ -2,10 +2,10 @@ package com.rodnen.vydko.domain.render
 
 import com.rodnen.vydko.config.DayType
 import com.rodnen.vydko.core.TimeUtils
+import com.rodnen.vydko.data.remote.primitiveContent
 import com.rodnen.vydko.domain.ScheduleData
 import com.rodnen.vydko.domain.SlotRow
 import com.rodnen.vydko.domain.StatusType
-import com.rodnen.vydko.data.remote.primitiveContent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

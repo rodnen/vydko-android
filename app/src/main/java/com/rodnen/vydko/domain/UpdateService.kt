@@ -20,12 +20,8 @@ import com.rodnen.vydko.data.local.UiPrefs
 import com.rodnen.vydko.data.remote.Http
 import com.rodnen.vydko.data.remote.primitiveContent
 import com.rodnen.vydko.notifications.NotificationScheduler
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import okhttp3.Request
-import java.io.IOException
-import java.io.InterruptedIOException
 
 sealed interface UpdateResult {
     data class Success(val cmp: Int?, val latestVer: String, val url: String?) : UpdateResult

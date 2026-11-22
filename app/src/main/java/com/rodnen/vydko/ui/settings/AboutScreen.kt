@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodnen.vydko.R
@@ -36,7 +38,6 @@ import com.rodnen.vydko.config.Constants
 import com.rodnen.vydko.core.Formatters
 import com.rodnen.vydko.domain.UpdateResult
 import com.rodnen.vydko.ui.common.GlassCard
-import com.rodnen.vydko.ui.common.SectionTitle
 import com.rodnen.vydko.ui.common.SubScreen
 import com.rodnen.vydko.ui.main.MainViewModel
 import com.rodnen.vydko.ui.main.VersionState
@@ -46,8 +47,6 @@ import com.rodnen.vydko.ui.theme.AppIcon
 import com.rodnen.vydko.ui.theme.Vydko
 import com.rodnen.vydko.ui.theme.glass
 import kotlin.math.ceil
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.text.style.TextOverflow
 
 internal fun openUrl(ctx: android.content.Context, url: String) {
     runCatching {

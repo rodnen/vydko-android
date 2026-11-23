@@ -18,6 +18,9 @@ class TableCache {
     private val entries = ConcurrentHashMap<String, Entry>()
     private val pending = ConcurrentHashMap<String, Deferred<*>>()
 
+    private class RawEntry(val ts: Long, val value: Any)
+    private val raws = ConcurrentHashMap<String, RawEntry>()
+
     fun get(key: String): ScheduleData? {
         val e = entries[key] ?: return null
         if (System.currentTimeMillis() - e.ts >= Constants.CACHE_TTL_TABLE_MS) {
@@ -31,7 +34,14 @@ class TableCache {
         entries[key] = Entry(System.currentTimeMillis(), value)
     }
 
-    fun clear() = entries.clear()
+    fun setRaw(key: String, value: Any) {
+        raws[key] = RawEntry(System.currentTimeMillis(), value)
+    }
+
+    fun clear() {
+        entries.clear()
+        raws.clear()
+    }
 
     @Suppress("UNCHECKED_CAST")
     suspend fun <T> dedupe(key: String, factory: suspend () -> T): T {
@@ -47,5 +57,15 @@ class TableCache {
             }
         }
         return deferred.await()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> getRaw(key: String): T? {
+        val e = raws[key] ?: return null
+        if (System.currentTimeMillis() - e.ts >= Constants.CACHE_TTL_TABLE_MS) {
+            raws.remove(key, e)
+            return null
+        }
+        return e.value as T
     }
 }

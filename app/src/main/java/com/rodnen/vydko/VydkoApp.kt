@@ -7,10 +7,10 @@ import com.rodnen.vydko.data.local.TableCache
 import com.rodnen.vydko.data.local.UiPrefs
 import com.rodnen.vydko.data.remote.AddressService
 import com.rodnen.vydko.data.remote.YasnoApi
-import com.rodnen.vydko.domain.ScheduleService
-import com.rodnen.vydko.notifications.NotificationScheduler
-import com.rodnen.vydko.domain.UpdateService
 import com.rodnen.vydko.domain.BugReporter
+import com.rodnen.vydko.domain.ScheduleService
+import com.rodnen.vydko.domain.UpdateService
+import com.rodnen.vydko.notifications.NotificationScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,7 +23,7 @@ class AppContainer(val app: Application) {
     val uiPrefs = UiPrefs(app)
     val appCache = AppCache(settings, appScope)
     val yasnoApi = YasnoApi()
-    val addressService = AddressService(yasnoApi)
+    val addressService = AddressService(app, yasnoApi)
     val tableCache = TableCache()
     val notificationScheduler = NotificationScheduler(app, settings, uiPrefs)
     val scheduleService = ScheduleService(yasnoApi, addressService, tableCache, notificationScheduler)

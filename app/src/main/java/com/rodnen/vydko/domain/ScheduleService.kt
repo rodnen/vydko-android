@@ -16,13 +16,20 @@ class ScheduleService(
     private val cache: TableCache,
     private val notifications: NotificationScheduler
 ) {
+    private suspend fun <T : Any> cachedRaw(key: String, load: suspend () -> T): T {
+        cache.getRaw<T>(key)?.let { return it }
+        return cache.dedupe("rawreq:$key") {
+            cache.getRaw<T>(key) ?: load().also { cache.setRaw(key, it) }
+        }
+    }
+
     suspend fun buildYasno(group: String, regionId: String, dsoId: String, currentDay: Int, dayType: DayType): ScheduleData {
         if (Constants.isInvalid(regionId, dsoId)) return ScheduleData.CHOOSE
         val key = "yasno:3:$group:$regionId:$dsoId:${dayType.id}"
         cache.get(key)?.let { return it }
         return cache.dedupe("req:$key") {
             cache.get(key) ?: run {
-                val raw = cache.dedupe("yasno-raw:$regionId:$dsoId") { yasno.getPlannedOutages(regionId, dsoId) }
+                val raw = cachedRaw("yasno-raw:$regionId:$dsoId") { yasno.getPlannedOutages(regionId, dsoId) }
                 YasnoRenderer.render(raw, group, currentDay, dayType).also { cache.set(key, it) }
             }
         }
@@ -30,24 +37,38 @@ class ScheduleService(
 
     suspend fun buildDtek(type: String, group: String, dayType: DayType): ScheduleData {
         if (!Constants.isDtekApiType(type)) return ScheduleData.CHOOSE
-        val key = "dtek:5:$type:$group:${dayType.id}"
+        val key = "dtek:2:$type:$group:${dayType.id}"
         cache.get(key)?.let { return it }
         return cache.dedupe("req:$key") {
             cache.get(key) ?: run {
-                val fact: JsonObject = cache.dedupe("dtek-raw:$type") { address.fetchDtekFact(type) }
+                val fact: JsonObject = cachedRaw("dtek-raw:$type") { address.fetchDtekFact(type) }
                 DtekRenderer.render(fact, group, dayType).also { cache.set(key, it) }
             }
         }
     }
 
+    private suspend fun buildFor(
+        provider: com.rodnen.vydko.config.Provider, group: String, regionId: String, dsoId: String, dayType: DayType
+    ): ScheduleData = when (provider) {
+        com.rodnen.vydko.config.Provider.YASNO ->
+            buildYasno(group, regionId, dsoId, java.time.LocalDate.now().dayOfMonth, dayType)
+        com.rodnen.vydko.config.Provider.DTEK -> buildDtek(Constants.dtekTypeOf(dsoId), group, dayType)
+    }
+
     suspend fun build(provider: com.rodnen.vydko.config.Provider, group: String, regionId: String, dsoId: String, dayType: DayType): ScheduleData {
         if (Constants.isInvalid(group, regionId, dsoId)) return ScheduleData.CHOOSE
-        val data = when (provider) {
-            com.rodnen.vydko.config.Provider.YASNO ->
-                buildYasno(group, regionId, dsoId, java.time.LocalDate.now().dayOfMonth, dayType)
-            com.rodnen.vydko.config.Provider.DTEK -> buildDtek(Constants.dtekTypeOf(dsoId), group, dayType)
+        val data = buildFor(provider, group, regionId, dsoId, dayType)
+        if (data.status != com.rodnen.vydko.domain.StatusType.CHOOSE) {
+            val other = if (dayType == DayType.TODAY) DayType.TOMORROW else DayType.TODAY
+            val otherDates = try {
+                buildFor(provider, group, regionId, dsoId, other).outageDates
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+            notifications.saveOutageSchedule(data.outageDates + otherDates)
         }
-        if (data.status != com.rodnen.vydko.domain.StatusType.CHOOSE) notifications.saveOutageSchedule(data.outageDates)
         return data
     }
 

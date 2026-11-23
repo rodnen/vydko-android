@@ -101,6 +101,7 @@
     <string name="dialog_timer_between_notifications">між сповіщеннями</string>
     <string name="dialog_timer_minutes">хв</string>
     <string name="dialog_timer_notifications">Сповіщення</string>
+    <string name="dialog_timer_notifications_no_outage">Немає про що сповіщати</string>
     <string name="dialog_timer_notifications_outage">Сповіщення про відключення</string>
     <string name="dialog_timer_notifications_description">Отримуйте сповіщення про наближення запланованого відключення.</string>
     <string name="dialog_timer_time_title">Час сповіщень</string>

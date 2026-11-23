@@ -101,6 +101,7 @@
     <string name="dialog_timer_between_notifications">between notifications</string>
     <string name="dialog_timer_minutes">min</string>
     <string name="dialog_timer_notifications">Notifications</string>
+    <string name="dialog_timer_notifications_no_outage">There is nothing to report</string>
     <string name="dialog_timer_notifications_outage">Outage notifications</string>
     <string name="dialog_timer_notifications_description">Get notified as a planned outage approaches.</string>
     <string name="dialog_timer_time_title">Notification timing</string>

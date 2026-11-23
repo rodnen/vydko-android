@@ -74,10 +74,10 @@ fun ToastHost(state: ToastState, modifier: Modifier = Modifier) {
 fun ToastView(message: ToastMessage) {
     val c = Vydko.colors
     val (icon, bg, tint) = when (message.kind) {
-        ToastKind.SUCCESS -> Triple(R.drawable.ic_check, c.okBg, c.ok)
-        ToastKind.ERROR -> Triple(R.drawable.ic_error, c.dangerBg, c.danger)
-        ToastKind.WARNING -> Triple(R.drawable.ic_warning, c.warnBg, c.warn)
-        ToastKind.INFO -> Triple(R.drawable.ic_info, c.infoBg, c.info)
+        ToastKind.SUCCESS -> Triple(R.drawable.ic_check, c.toastOkBg, c.toastOk)
+        ToastKind.ERROR -> Triple(R.drawable.ic_error, c.toastDangerBg, c.toastDanger)
+        ToastKind.WARNING -> Triple(R.drawable.ic_warning, c.toastWarnBg, c.toastWarn)
+        ToastKind.INFO -> Triple(R.drawable.ic_info, c.toastInfoBg, c.toastInfo)
     }
     Box(
         Modifier
@@ -89,7 +89,7 @@ fun ToastView(message: ToastMessage) {
                 .widthIn(max = 420.dp)
                 .glass(RoundedCornerShape(50))
                 .background(bg)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppIcon(icon, tint = tint, size = 20.dp)

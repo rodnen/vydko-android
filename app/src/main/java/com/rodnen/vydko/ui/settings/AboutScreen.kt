@@ -180,9 +180,9 @@ private fun AboutScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .glass(RoundedCornerShape(14.dp))
-                    .background(c.dangerBg)
+                    .background(c.statusBgDanger)
             ) {
-                Text(stringResource(R.string.dialog_about_clear_cache), color = c.danger)
+                Text(stringResource(R.string.dialog_about_clear_cache), color = c.statusBadgeDanger)
             }
         }
 
@@ -379,11 +379,11 @@ fun PermissionsScreen(onBack: () -> Unit) {
                     Spacer(Modifier.size(10.dp))
                     Text(
                         stringResource(R.string.dialog_permissions_allowed),
-                        color = c.ok,
+                        color = c.statusBadgeOk,
                         fontSize = 12.sp
                     )
                     Spacer(Modifier.size(10.dp))
-                    AppIcon(R.drawable.ic_check, tint = c.ok, size = 18.dp)
+                    AppIcon(R.drawable.ic_check, tint = c.statusBadgeOk, size = 18.dp)
                 }
             }
         }
@@ -436,11 +436,11 @@ fun PermissionsScreen(onBack: () -> Unit) {
                     Spacer(Modifier.size(10.dp))
                     Text(
                         stringResource(R.string.dialog_permissions_allowed),
-                        color = c.ok,
+                        color = c.statusBadgeOk,
                         fontSize = 12.sp
                     )
                     Spacer(Modifier.size(10.dp))
-                    AppIcon(R.drawable.ic_check, tint = c.ok, size = 18.dp)
+                    AppIcon(R.drawable.ic_check, tint = c.statusBadgeOk, size = 18.dp)
                 }
             }
         }

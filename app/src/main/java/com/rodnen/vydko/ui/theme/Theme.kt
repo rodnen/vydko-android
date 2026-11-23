@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /** Палітра з css/colors.css розширення («liquid glass», помаранчевий акцент). */
@@ -30,9 +29,18 @@ class VydkoColors(
     val appIconBg: Color,
     val outage: Color,
     val dialogBg: Color,
-    val ok: Color, val okBg: Color,
-    val warn: Color, val warnBg: Color,
-    val danger: Color, val dangerBg: Color,
+
+    // Toast
+    val toastOk: Color, val toastOkBg: Color,
+    val toastInfo: Color, val toastInfoBg: Color,
+    val toastWarn: Color, val toastWarnBg: Color,
+    val toastDanger: Color, val toastDangerBg: Color,
+
+    // Status badge: badge = текст, border = межа, bg = тло
+    val statusBadgeOk: Color, val statusBorderOk: Color, val statusBgOk: Color,
+    val statusBadgeWarn: Color, val statusBorderWarn: Color, val statusBgWarn: Color,
+    val statusBadgeDanger: Color, val statusBorderDanger: Color, val statusBgDanger: Color,
+
     val onAccent: Color,
     val bottomBarBg: Color,
 )
@@ -54,9 +62,24 @@ private val DarkColors = VydkoColors(
     appIconBg = Color(0xFF004A77),
     outage = Color(0x8C000000),
     dialogBg = Color(0xFF1E1E1E),
-    ok = Color(0xFF4ADE80), okBg = Color(0x1A4ADE80),
-    warn = Color(0xFFDED44A), warnBg = Color(0x1ADECD4A),
-    danger = Color(0xFFC35A5A), dangerBg = Color(0x1ADE4A4A),
+
+    toastOk = Color(0xFFBFFEB2), toastOkBg = Color(0xFF1A7700),
+    toastInfo = Color(0xFFB2E2FE), toastInfoBg = Color(0xFF004A77),
+    toastWarn = Color(0xFFFEFBB2), toastWarnBg = Color(0xFF776700),
+    toastDanger = Color(0xFFFEB2B2), toastDangerBg = Color(0xFF770000),
+
+    statusBadgeOk = Color(0xFF4ADE80),
+    statusBorderOk = Color(0x334ADE80),
+    statusBgOk = Color(0x1A4ADE80),
+
+    statusBadgeWarn = Color(0xFFDED44A),
+    statusBorderWarn = Color(0x33DED74A),
+    statusBgWarn = Color(0x1ADECD4A),
+
+    statusBadgeDanger = Color(0xFFC35A5A),
+    statusBorderDanger = Color(0x33DE4A4A),
+    statusBgDanger = Color(0x1ADE4A4A),
+
     onAccent = Color(0xFFF1F1F1),
     bottomBarBg = Color(0x341C1C1C)
 )
@@ -78,9 +101,24 @@ private val LightColors = VydkoColors(
     appIconBg = Color(0xFFA3AFE5),
     outage = Color(0x4D969696),
     dialogBg = Color(0xFFEBEBEB),
-    ok = Color(0xFF33A05B), okBg = Color(0x1A3BB969),
-    warn = Color(0xFF676742), warnBg = Color(0x66FBF089),
-    danger = Color(0xFFA03333), dangerBg = Color(0x74FF5E5E),
+
+    toastOk = Color(0xFF1A4904), toastOkBg = Color(0xFFDDFDD4),
+    toastInfo = Color(0xFF041E49), toastInfoBg = Color(0xFFDDE3FD),
+    toastWarn = Color(0xFF494804), toastWarnBg = Color(0xFFFDFAD4),
+    toastDanger = Color(0xFF490404), toastDangerBg = Color(0xFFFDD3D3),
+
+    statusBadgeOk = Color(0xFF33A05B),
+    statusBorderOk = Color(0x3336A860),
+    statusBgOk = Color(0x1A3BB969),
+
+    statusBadgeWarn = Color(0xFF676742),
+    statusBorderWarn = Color(0x50676742),
+    statusBgWarn = Color(0x66FBF089),
+
+    statusBadgeDanger = Color(0xFFA03333),
+    statusBorderDanger = Color(0x33A83636),
+    statusBgDanger = Color(0x1AB93B3B),
+
     onAccent = Color(0xFFF1F1F1),
     bottomBarBg = Color(0x32F1F1F1)
 )
@@ -98,15 +136,27 @@ fun VydkoTheme(content: @Composable () -> Unit) {
     val c = if (dark) DarkColors else LightColors
     val scheme = if (dark) {
         darkColorScheme(
-            primary = c.accent, onPrimary = c.onAccent, background = Color(0xFF242424),
-            surface = c.dialogBg, onSurface = c.text, onBackground = c.text,
-            surfaceVariant = c.glassStrong, onSurfaceVariant = c.textSecondary, outline = c.glassBorder
+            primary = c.accent,
+            onPrimary = c.onAccent,
+            background = Color(0xFF242424),
+            surface = c.dialogBg,
+            onSurface = c.text,
+            onBackground = c.text,
+            surfaceVariant = c.glassStrong,
+            onSurfaceVariant = c.textSecondary,
+            outline = c.glassBorder
         )
     } else {
         lightColorScheme(
-            primary = c.accent, onPrimary = c.onAccent, background = Color(0xFFEBDDE0),
-            surface = c.dialogBg, onSurface = c.text, onBackground = c.text,
-            surfaceVariant = c.glassStrong, onSurfaceVariant = c.textSecondary, outline = c.glassBorder
+            primary = c.accent,
+            onPrimary = c.onAccent,
+            background = Color(0xFFEBDDE0),
+            surface = c.dialogBg,
+            onSurface = c.text,
+            onBackground = c.text,
+            surfaceVariant = c.glassStrong,
+            onSurfaceVariant = c.textSecondary,
+            outline = c.glassBorder
         )
     }
     CompositionLocalProvider(LocalVydko provides c) {

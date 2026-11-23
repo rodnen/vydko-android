@@ -1,18 +1,12 @@
 package com.rodnen.vydko.ui.settings
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,9 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,18 +23,18 @@ import com.rodnen.vydko.R
 import com.rodnen.vydko.core.ApiException
 import com.rodnen.vydko.core.UiText
 import com.rodnen.vydko.ui.common.GlassCard
-import com.rodnen.vydko.ui.common.SectionTitle
 import com.rodnen.vydko.ui.common.SectionDescription
+import com.rodnen.vydko.ui.common.SectionTitle
 import com.rodnen.vydko.ui.common.SubScreen
+import com.rodnen.vydko.ui.main.IconSide
 import com.rodnen.vydko.ui.main.MainViewModel
+import com.rodnen.vydko.ui.main.NavActionBar
 import com.rodnen.vydko.ui.main.NavButton
 import com.rodnen.vydko.ui.preview.ScreenPreviews
 import com.rodnen.vydko.ui.preview.VydkoPreview
 import com.rodnen.vydko.ui.theme.Vydko
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import com.rodnen.vydko.ui.main.NavActionBar
-import com.rodnen.vydko.ui.main.IconSide
 
 private const val MIN_PROBLEM = 10
 private const val MAX_PROBLEM = 500
@@ -182,7 +174,7 @@ private fun BugReportContent(
                 Text(
                     text = errorRes?.let { stringResource(it) } ?: "${value.length}/$max",
                     fontSize = 12.sp,
-                    color = if (errorRes != null) c.danger else c.textSecondary,
+                    color = if (errorRes != null) c.statusBadgeDanger else c.textSecondary,
                     textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()
                 )

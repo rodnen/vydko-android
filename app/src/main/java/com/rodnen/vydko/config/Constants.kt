@@ -20,6 +20,8 @@ enum class DayType(val id: String) {
     TOMORROW("tomorrow")
 }
 
+enum class SelectorSheet { NONE, QUEUE, DSO, PROVIDER, THEME, LANGUAGE }
+
 /** Варіант вибору ОСР (оператора системи розподілу). */
 data class DsoOption(val region: String, val value: String, @StringRes val labelRes: Int)
 

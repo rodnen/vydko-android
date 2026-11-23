@@ -6,14 +6,17 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,33 +26,29 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.rememberHazeState
-import dev.chrisbanes.haze.HazeTint
 import com.rodnen.vydko.R
 import com.rodnen.vydko.config.DayType
 import com.rodnen.vydko.core.Formatters
@@ -58,13 +57,9 @@ import com.rodnen.vydko.ui.preview.ThemePreviews
 import com.rodnen.vydko.ui.preview.VydkoPreview
 import com.rodnen.vydko.ui.theme.Vydko
 import com.rodnen.vydko.ui.theme.glass
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
-import kotlinx.coroutines.launch
 
 /**
  * Нижня панель: перемикач дня · налаштування · оновлення.
@@ -80,7 +75,6 @@ fun BottomBar(
     onSelectDay: (DayType) -> Unit,
     onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
-    hazeState: HazeState = rememberHazeState(),
     modifier: Modifier = Modifier
 ) {
     val c = Vydko.colors
@@ -148,12 +142,7 @@ fun BottomBar(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 9.dp)
                 .clip(shape)
-                .hazeEffect(state = hazeState) {
-                    blurRadius = 24.dp
-                    tints = listOf(HazeTint(c.bottomBarBg))
-                    noiseFactor = 0.03f
-                    fallbackTint = HazeTint(c.bottomBarBg.copy(alpha = 0.92f))
-                }
+                .background(c.bottomBarBg)
                 .border(BorderStroke(1.dp, c.glassBorder), shape)
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically

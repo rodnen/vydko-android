@@ -32,10 +32,6 @@ import com.rodnen.vydko.ui.preview.ThemePreviews
 import com.rodnen.vydko.ui.preview.VydkoPreview
 import com.rodnen.vydko.ui.theme.Vydko
 import com.rodnen.vydko.ui.theme.glass
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.rememberHazeState
 
 /** З якого боку тексту стоїть іконка. */
 enum class IconSide { START, END }
@@ -59,7 +55,6 @@ data class NavButton(
 fun NavActionBar(
     first: NavButton,
     second: NavButton,
-    hazeState: HazeState = rememberHazeState(),
     modifier: Modifier = Modifier
 ) {
     val c = Vydko.colors
@@ -70,12 +65,6 @@ fun NavActionBar(
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 9.dp)
             .clip(shape)
-            .hazeEffect(state = hazeState) {
-                blurRadius = 24.dp
-                tints = listOf(HazeTint(c.bottomBarBg))
-                noiseFactor = 0.03f
-                fallbackTint = HazeTint(c.bottomBarBg.copy(alpha = 0.92f))
-            }
             .border(BorderStroke(1.dp, c.glassBorder), shape)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -3,32 +3,55 @@ package com.rodnen.vydko.ui.common
 import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodnen.vydko.R
@@ -38,33 +61,7 @@ import com.rodnen.vydko.ui.theme.AppIcon
 import com.rodnen.vydko.ui.theme.GlassIconButton
 import com.rodnen.vydko.ui.theme.Vydko
 import com.rodnen.vydko.ui.theme.glass
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 
 /** Загальний каркас підекрана: кнопка «назад», заголовок, прокручуваний вміст. */
 @Composable
@@ -207,7 +204,7 @@ private fun SettingsRowContent(
     val c = Vydko.colors
     val iconTint = when {
         originalIconColor -> Color.Unspecified
-        danger -> c.danger
+        danger -> c.statusBadgeDanger
         else -> c.textSecondary
     }
     Row(
@@ -346,85 +343,65 @@ fun SettingsGroup(items: List<SettingsItem>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun <T> ChoiceDialog(
-    title: String,
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit
-) {
+private fun SetSheetTitle(title: String?) {
     val c = Vydko.colors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = c.dialogBg,
-        title = { Text(title, color = c.text) },
-        text = {
-            Column {
-                options.forEach { (value, label) ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(value); onDismiss() }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = value == selected,
-                            onClick = { onSelect(value); onDismiss() },
-                            colors = RadioButtonDefaults.colors(selectedColor = c.accent)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(label, color = c.text)
-                    }
-                }
+    if (title != null) {
+        if (title.isNotEmpty()) {
+            Box(Modifier.fillMaxWidth()) {
+                Text(
+                    title,
+                    color = c.text,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(vertical = 12.dp)
+                        .fillMaxWidth()
+                )
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
-    )
+        }
+    }
 }
 
-/** Шторка, що виїжджає знизу. [columns] > 1 показує варіанти сіткою (зручно для черг). */
 @SuppressLint("ConfigurationScreenWidthHeight")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> OptionsBottomSheet(
-    title: String? = null,
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelect: (T) -> Unit,
+private fun AppBottomSheet(
     onDismiss: () -> Unit,
-    columns: Int = 1,
-    fullWidthIndices: Set<Int> = emptySet()
+    showDragHandle: Boolean = true,
+    content: @Composable (dismiss: () -> Unit) -> Unit
 ) {
     val c = Vydko.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.6f
 
+    val dismiss: () -> Unit = {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = c.dialogBg,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = if (showDragHandle) {
+            { BottomSheetDefaults.DragHandle() }
+        } else {
+            null
+        }
     ) {
-        Box(
-            Modifier
-                .heightIn(max = maxHeight)
-                .navigationBarsPadding()
-        ) {
-            OptionsSheetContent(title, options, selected, columns, fullWidthIndices) { value ->
-                onSelect(value)
-                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-            }
+        Box(Modifier.heightIn(max = maxHeight)) {
+            content(dismiss)
         }
     }
 }
 
 @Composable
-fun <T> OptionsSheetContent(
+private fun <T> OptionsSheetContent(
     title: String? = null,
     options: List<Pair<T, String>>,
-    selected: T,
+    selected: T? = null,
     columns: Int = 1,
     fullWidthIndices: Set<Int> = emptySet(),
     onSelect: (T) -> Unit
@@ -436,14 +413,7 @@ fun <T> OptionsSheetContent(
             .navigationBarsPadding()
             .padding(horizontal = 16.dp)
     ) {
-        if (title != null) {
-            if (title.isNotEmpty()) {
-                Text(
-                    title, color = c.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-            }
-        }
+        SetSheetTitle(title)
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
@@ -458,7 +428,7 @@ fun <T> OptionsSheetContent(
                     GridItemSpan(if (index in fullWidthIndices) maxLineSpan else 1)
                 }
             ) { _, (value, label) ->
-                val isSelected = value == selected
+                val isSelected = selected != null && value == selected
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -482,6 +452,60 @@ fun <T> OptionsSheetContent(
         }
     }
 }
+
+/** Шторка, що виїжджає знизу. [columns] > 1 показує варіанти сіткою (зручно для черг). */
+@Composable
+fun <T> OptionsBottomSheet(
+    title: String? = null,
+    options: List<Pair<T, String>>,
+    selected: T? = null,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+    columns: Int = 1,
+    fullWidthIndices: Set<Int> = emptySet()
+) = AppBottomSheet(
+    onDismiss = onDismiss,
+    showDragHandle = title.isNullOrBlank()
+) { dismiss ->
+    OptionsSheetContent(title, options, selected, columns, fullWidthIndices) { value ->
+        onSelect(value)
+        dismiss()
+    }
+}
+
+@Composable
+private fun InfoSheetContent(
+    title: String? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        SetSheetTitle(title)
+
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun InfoBottomSheet(
+    title: String? = null,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) = AppBottomSheet(
+    onDismiss = onDismiss,
+    showDragHandle = title.isNullOrBlank()
+) {
+    InfoSheetContent(title, content)
+}
 // --- Preview ---
 
 @ThemePreviews
@@ -493,13 +517,30 @@ private fun SubScreenPreview() = VydkoPreview {
             SettingsGroup(
                 listOf(
 
-                    SettingsItem(R.drawable.ic_building, "Постачальник", "Yasno", onClick = {}, showChevron = true),
-                    SettingsItem(R.drawable.ic_globe, "Мова", "Українська", onClick = {}, showChevron = true),
+                    SettingsItem(
+                        R.drawable.ic_building,
+                        "Постачальник",
+                        "Yasno",
+                        onClick = {},
+                        showChevron = true
+                    ),
+                    SettingsItem(
+                        R.drawable.ic_globe,
+                        "Мова",
+                        "Українська",
+                        onClick = {},
+                        showChevron = true
+                    ),
                 )
             )
 
             SectionTitle("Інше")
-            SettingsRow(R.drawable.ic_bug, "Повідомити про помилку", danger = true, showArrow = true) {}
+            SettingsRow(
+                R.drawable.ic_bug,
+                "Повідомити про помилку",
+                danger = true,
+                showArrow = true
+            ) {}
             SectionDescription("Опишіть проблему")
         }
     }

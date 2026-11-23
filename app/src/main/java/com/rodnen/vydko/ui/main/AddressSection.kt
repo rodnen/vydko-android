@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,40 +20,39 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import com.rodnen.vydko.R
+import com.rodnen.vydko.config.SelectorSheet
 import com.rodnen.vydko.core.Formatters
+import com.rodnen.vydko.data.local.NotificationSettings
 import com.rodnen.vydko.domain.AddressItem
 import com.rodnen.vydko.domain.HouseInfo
 import com.rodnen.vydko.domain.address.AddressField
 import com.rodnen.vydko.domain.address.AddressManager
+import com.rodnen.vydko.ui.common.InfoBottomSheet
+import com.rodnen.vydko.ui.common.OptionsBottomSheet
 import com.rodnen.vydko.ui.preview.PreviewData
 import com.rodnen.vydko.ui.preview.ThemePreviews
 import com.rodnen.vydko.ui.preview.VydkoPreview
 import com.rodnen.vydko.ui.theme.AppIcon
 import com.rodnen.vydko.ui.theme.Vydko
 import com.rodnen.vydko.ui.theme.glass
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.style.TextOverflow
 
 /** Знімок стану блоку адреси — усе, що потрібно для відображення. */
 data class AddressUiState(
@@ -83,6 +83,7 @@ class AddressActions(
 @Composable
 fun AddressSection(
     address: AddressManager,
+    notif: NotificationSettings,
     fmt: Formatters,
     now: Long,
     next: Long?,
@@ -107,13 +108,14 @@ fun AddressSection(
             onCloseSuggestions = { address.closeSuggestions() }
         )
     }
-    AddressSectionContent(state, actions, fmt, now, next, modifier)
+    AddressSectionContent(state, actions, notif, fmt, now, next, modifier)
 }
 
 @Composable
 fun AddressSectionContent(
     state: AddressUiState,
     actions: AddressActions,
+    notif: NotificationSettings,
     fmt: Formatters,
     now: Long,
     next: Long?,
@@ -154,9 +156,13 @@ fun AddressSectionContent(
                 modifier = Modifier.weight(1f)
             )
 
-                val bell = if(next != null) R.drawable.ic_bell_ringing else R.drawable.ic_bell_slash
-                val text = if(next != null) fmt.countdown(next - now)
-                    ?: stringResource(R.string.countdown_less_than_minute) else stringResource(R.string.disabled)
+            val bell = if (notif.enabled && next != null) R.drawable.ic_bell_ringing else R.drawable.ic_bell_slash
+
+            val text = when {
+                !notif.enabled -> stringResource(R.string.disabled)
+                next == null -> stringResource(R.string.dialog_timer_notifications_no_outage)
+                else -> fmt.countdown(next - now) ?: stringResource(R.string.countdown_less_than_minute)
+            }
                 Row(
                     Modifier
                         .glass(RoundedCornerShape(13.dp))
@@ -280,14 +286,18 @@ private fun SuggestField(
                     hadFocus = it.isFocused
                 }
         )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { actions.onCloseSuggestions() }) {
-            state.suggestions.forEach { item ->
-                DropdownMenuItem(
-                    text = { Text(item.label) },
-                    onClick = { actions.onSelect(field, item) })
-            }
+        if (expanded) {
+            OptionsBottomSheet(
+                title = label,
+                options = state.suggestions.map { it to it.label },
+                selected = null,
+                onSelect = { item ->
+                    actions.onSelect(field, item)
+                },
+                onDismiss = {
+                    actions.onCloseSuggestions()
+                }
+            )
         }
     }
 }
@@ -302,14 +312,15 @@ fun HouseStatusButton(info: HouseInfo?, loading: Boolean, fmt: Formatters) {
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .glass(RoundedCornerShape(14.dp), highlighted = info?.hasOutage == true)
             .clickable(enabled = info != null) { open = true }
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         when {
-            info == null && loading -> {
+            loading -> {
                 CircularProgressIndicator(
                     Modifier.size(18.dp),
                     color = c.accent,
@@ -344,17 +355,12 @@ fun HouseStatusButton(info: HouseInfo?, loading: Boolean, fmt: Formatters) {
     }
 
     if (open && info != null) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    open = false
-                }) { Text(stringResource(R.string.close)) }
-            },
-            title = { Text(stringResource(R.string.input_power_status)) },
-            text = { HouseInfoBody(info, fmt) },
-            containerColor = c.dialogBg
-        )
+        InfoBottomSheet(
+            title = stringResource(R.string.input_power_status),
+            onDismiss = { open = false }
+        ) {
+            HouseInfoBody(info, fmt)
+        }
     }
 }
 
@@ -369,10 +375,10 @@ private fun HouseInfoBody(info: HouseInfo, fmt: Formatters) {
                 append(label.trim() + " ")
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(value) }
             },
-            color = c.text, fontSize = 14.sp, modifier = Modifier.padding(vertical = 3.dp)
+            color = c.text, fontSize = 15.sp, modifier = Modifier.padding(vertical = 3.dp)
         )
     }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    Column() {
         if (info.hasOutage) {
             if (info.group == null) {
                 Text(
@@ -393,7 +399,7 @@ private fun HouseInfoBody(info: HouseInfo, fmt: Formatters) {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(stringResource(R.string.no_power_emphasis)) }
                     append(stringResource(R.string.no_power_after))
                 },
-                color = c.text, fontSize = 14.sp
+                color = c.text, fontSize = 15.sp
             )
             Spacer(Modifier.size(8.dp))
             Text(
@@ -402,7 +408,7 @@ private fun HouseInfoBody(info: HouseInfo, fmt: Formatters) {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(stringResource(R.string.check_again_emphasis)) }
                     append(stringResource(R.string.check_again_after))
                 },
-                color = c.text, fontSize = 14.sp
+                color = c.text, fontSize = 15.sp
             )
         }
         line(stringResource(R.string.outage_updated), fmt.formatFullDate(info.updateTimestamp))
@@ -421,6 +427,7 @@ private fun AddressSectionCollapsedPreview() = VydkoPreview {
             houseText = "12"
         ),
         AddressActions(),
+        notif = NotificationSettings(enabled = true),
         fmt = PreviewData.fmt,
         now = PreviewData.nowMillis,
         next = PreviewData.nowMillis + 95 * 60_000L
@@ -433,10 +440,26 @@ private fun AddressSectionEmptyPreview() = VydkoPreview {
     AddressSectionContent(
         AddressUiState(),
         AddressActions(),
+        notif = NotificationSettings(enabled = true),
         fmt = PreviewData.fmt,
         now = PreviewData.nowMillis,
-        next = null)
+        next = null
+    )
 }
+
+@ThemePreviews
+@Composable
+private fun AddressSectionNotifDisabledPreview() = VydkoPreview {
+    AddressSectionContent(
+        AddressUiState(),
+        AddressActions(),
+        notif = NotificationSettings(enabled = false),
+        fmt = PreviewData.fmt,
+        now = PreviewData.nowMillis,
+        next = null
+    )
+}
+
 
 @ThemePreviews
 @Composable
@@ -447,6 +470,7 @@ private fun AddressSectionExpandedPreview() = VydkoPreview {
             cityText = "Верхньодніпровськ", streetText = "вул. Соборна", houseText = ""
         ),
         AddressActions(),
+        notif = NotificationSettings(enabled = true),
         fmt = PreviewData.fmt,
         now = PreviewData.nowMillis,
         next = PreviewData.nowMillis + 95 * 60_000L

@@ -84,11 +84,20 @@ class NotificationScheduler(
         val s = settings.notificationSettings()
         if (!s.enabled) { cancelAlarm(); return@withLock }
 
-        val next = settings.notificationDates().firstOrNull { it > System.currentTimeMillis() }
+        val steps = steps(s.delay, s.frequency)
+        val saved = settings.notificationState()
+        val now0 = System.currentTimeMillis()
+
+        // Подія ще попереду, АБО вона щойно настала (в межах допуску) і для неї ще не
+        // відправлено всі кроки. Раніше стояло `it > now`, тому коли будильник спрацьовував
+        // рівно в момент події, вона відкидалась і фінальне сповіщення «зараз» губилось.
+        val next = settings.notificationDates().firstOrNull { d ->
+            d > now0 || (d > now0 - LATE_TOLERANCE_MS &&
+                    !(saved?.eventKey == d.toString() && saved.sentCount >= steps.size))
+        }
         if (next == null) { cancelAlarm(); return@withLock }
 
-        val steps = steps(s.delay, s.frequency)
-        var state = settings.notificationState()?.takeIf { it.eventKey == next.toString() }
+        var state = saved?.takeIf { it.eventKey == next.toString() }
             ?: NotificationState(eventKey = next.toString())
 
         if (state.sentCount < steps.size) {
@@ -98,9 +107,18 @@ class NotificationScheduler(
                 if (now >= next - steps[i] * 60_000L) due = i else break
             }
             if (due != -1) {
-                val minutesLeft = maxOf(0, Math.ceil((next - now) / 60_000.0).toInt())
-                fire(next, minutesLeft)
-                state = state.copy(sentCount = due + 1, lastSentAt = now)
+                val stepTime = next - steps[due] * 60_000L
+                // Прострочені кроки НЕ показуємо (наприклад, якщо система не розбудила
+                // застосунок і користувач відкрив його пізніше) — лише позначаємо як пропущені.
+                val fresh = now - stepTime <= LATE_TOLERANCE_MS
+                if (fresh) {
+                    val minutesLeft = maxOf(0, Math.ceil((next - now) / 60_000.0).toInt())
+                    fire(next, minutesLeft)
+                }
+                state = state.copy(
+                    sentCount = due + 1,
+                    lastSentAt = if (fresh) now else state.lastSentAt
+                )
             }
         }
         settings.setNotificationState(state.copy(lastCheckedAt = System.currentTimeMillis()))
@@ -134,7 +152,7 @@ class NotificationScheduler(
     private fun fire(eventTs: Long, minutesLeft: Int) {
         val ctx = uiPrefs.localized(context)
         val granted = Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (!granted || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
 
         val title = if (minutesLeft > 0) ctx.getString(R.string.notification_outage_soon_title, minutesLeft.toString())
@@ -163,6 +181,22 @@ class NotificationScheduler(
         const val WORK_NAME = "refresh_schedule"
         const val NOTIF_ID = 1001
         const val UPDATE_NOTIF_ID = 1002
+
+        /** Наскільки пізно ще має сенс показувати сповіщення (10 хв). Довші запізнення пропускаються. */
+        const val LATE_TOLERANCE_MS = 10 * 60_000L
+
+        /** Чи дозволено системою точні будильники (на Android 12+ це окремий дозвіл). */
+        fun canUseExactAlarms(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+            return context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+        }
+
+        /** Екран системних налаштувань, де користувач вмикає «Будильники та нагадування». */
+        fun exactAlarmSettingsIntent(context: Context): Intent =
+            Intent(
+                android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                android.net.Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         fun createChannels(context: Context, uiPrefs: UiPrefs) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.rodnen.vydko.AppContainer
 import com.rodnen.vydko.VydkoApp
 import com.rodnen.vydko.config.DayType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,21 +35,35 @@ class BootReceiver : BroadcastReceiver() {
     }
 }
 
-/** Періодично оновлює графік обраної черги, щоб нагадування працювали й при закритому застосунку. */
+/**
+ * Періодично оновлює графік обраної черги і, головне, ПЕРЕСТАВЛЯЄ будильник.
+ * Якщо виробник/система скасували будильник, наступний запуск воркера його відновить.
+ */
 class ScheduleRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = (applicationContext as VydkoApp).container
-        return try {
-            c.appCache.ensureLoaded()
-            val provider = c.appCache.activeProvider
-            val sel = c.appCache.getSelect(provider)
-            val dso = sel.dsoId ?: return Result.success()
-            val region = sel.regionId ?: return Result.success()
-            val group = sel.group ?: return Result.success()
-            c.scheduleService.build(provider, group, region, dso, DayType.TODAY)
-            Result.success()
+        try {
+            refreshSchedule(c)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.success()
+            // мережа/парсинг — не критично, нижче все одно перестрахуємось
         }
+        try {
+            c.notificationScheduler.reschedule()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) { }
+        return Result.success()
+    }
+
+    private suspend fun refreshSchedule(c: AppContainer) {
+        c.appCache.ensureLoaded()
+        val provider = c.appCache.activeProvider
+        val sel = c.appCache.getSelect(provider)
+        val dso = sel.dsoId ?: return
+        val region = sel.regionId ?: return
+        val group = sel.group ?: return
+        c.scheduleService.build(provider, group, region, dso, DayType.TODAY)
     }
 }

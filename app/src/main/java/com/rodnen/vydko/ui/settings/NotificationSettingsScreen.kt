@@ -232,7 +232,7 @@ private fun NotificationSettingsContent(
             GlassCard {
                 Text(
                     stringResource(R.string.notifications_permission_needed),
-                    color = c.danger,
+                    color = c.statusBadgeDanger,
                     fontSize = 14.sp
                 )
                 TextButton(onClick = onGrantPermission) {

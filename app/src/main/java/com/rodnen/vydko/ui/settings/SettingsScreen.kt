@@ -1,19 +1,17 @@
 package com.rodnen.vydko.ui.settings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import com.rodnen.vydko.R
 import com.rodnen.vydko.config.Provider
+import com.rodnen.vydko.config.SelectorSheet
 import com.rodnen.vydko.data.local.ThemeMode
-import com.rodnen.vydko.ui.common.ChoiceDialog
 import com.rodnen.vydko.ui.common.OptionsBottomSheet
 import com.rodnen.vydko.ui.common.SectionTitle
 import com.rodnen.vydko.ui.common.SettingsGroup
@@ -23,8 +21,6 @@ import com.rodnen.vydko.ui.common.SubScreen
 import com.rodnen.vydko.ui.main.MainViewModel
 import com.rodnen.vydko.ui.preview.ScreenPreviews
 import com.rodnen.vydko.ui.preview.VydkoPreview
-
-private enum class Dlg { NONE, PROVIDER, THEME, LANGUAGE }
 
 /** Stateful-обгортка: читає стан із [MainViewModel] і малює [SettingsScreenContent]. */
 @Composable
@@ -76,9 +72,8 @@ private fun SettingsScreenContent(
     onSupport: () -> Unit,
     onAbout: () -> Unit,
     onBugReport: () -> Unit,
-    initialDialog: Dlg = Dlg.NONE
 ) {
-    var dlg by rememberSaveable { mutableStateOf(initialDialog) }
+    var sheet by rememberSaveable { mutableStateOf(SelectorSheet.NONE) }
 
     val themeLabel = when (theme) {
         ThemeMode.SYSTEM -> stringResource(R.string.system)
@@ -96,7 +91,7 @@ private fun SettingsScreenContent(
                     title = stringResource(R.string.provider),
                     value = provider.label,
                     showChevron = true,
-                    onClick = { dlg = Dlg.PROVIDER }
+                    onClick = { sheet = SelectorSheet.PROVIDER }
                 ),
                 SettingsItem(
                     icon = when (theme) {
@@ -107,14 +102,14 @@ private fun SettingsScreenContent(
                     title = stringResource(R.string.theme),
                     value = themeLabel,
                     showChevron = true,
-                    onClick = { dlg = Dlg.THEME }
+                    onClick = { sheet = SelectorSheet.THEME }
                 ),
                 SettingsItem(
                     icon = R.drawable.ic_globe,
                     title = stringResource(R.string.language),
                     value = langLabel,
                     showChevron = true,
-                    onClick = { dlg = Dlg.LANGUAGE }
+                    onClick = { sheet = SelectorSheet.LANGUAGE }
                 ),
                 SettingsItem(
                     icon = if (notificationsEnabled) R.drawable.ic_bell_ringing else R.drawable.ic_bell_slash,
@@ -135,14 +130,14 @@ private fun SettingsScreenContent(
         SettingsRow(R.drawable.ic_bug, stringResource(R.string.report_bug), danger = true, showArrow = true, onClick = onBugReport)
     }
 
-    when (dlg) {
-        Dlg.PROVIDER -> OptionsBottomSheet(
+    when (sheet) {
+        SelectorSheet.PROVIDER -> OptionsBottomSheet(
             options = Provider.entries.map { it to it.label },
             selected = provider,
             onSelect = onSetProvider,
-            onDismiss = { dlg = Dlg.NONE }
+            onDismiss = { sheet = SelectorSheet.NONE }
         )
-        Dlg.THEME -> OptionsBottomSheet(
+        SelectorSheet.THEME -> OptionsBottomSheet(
             options = listOf(
                 ThemeMode.SYSTEM to stringResource(R.string.system),
                 ThemeMode.LIGHT to stringResource(R.string.light),
@@ -150,18 +145,18 @@ private fun SettingsScreenContent(
             ),
             selected = theme,
             onSelect = onSetTheme,
-            onDismiss = { dlg = Dlg.NONE }
+            onDismiss = { sheet = SelectorSheet.NONE }
         )
-        Dlg.LANGUAGE -> OptionsBottomSheet(
+        SelectorSheet.LANGUAGE -> OptionsBottomSheet(
             options = listOf(
                 "uk" to stringResource(R.string.lang_uk),
                 "en" to stringResource(R.string.lang_en)
             ),
             selected = langTag,
             onSelect = onSetLanguage,
-            onDismiss = { dlg = Dlg.NONE }
+            onDismiss = { sheet = SelectorSheet.NONE }
         )
-        Dlg.NONE -> Unit
+        else -> Unit
     }
 }
 
@@ -172,14 +167,12 @@ private fun PreviewSettings(
     theme: ThemeMode = ThemeMode.SYSTEM,
     notificationsEnabled: Boolean = true,
     hasUpdate: Boolean = false,
-    initialDialog: Dlg = Dlg.NONE
 ) = VydkoPreview(fillScreen = true) {
     SettingsScreenContent(
         provider = Provider.YASNO, theme = theme, langTag = "uk",
         notificationsEnabled = notificationsEnabled, hasUpdate = hasUpdate,
         onSetProvider = {}, onSetTheme = {}, onSetLanguage = {},
         onBack = {}, onNotifications = {}, onSupport = {}, onAbout = {}, onBugReport = {},
-        initialDialog = initialDialog
     )
 }
 

@@ -36,10 +36,10 @@ import com.rodnen.vydko.ui.preview.VydkoPreview
 import com.rodnen.vydko.ui.theme.Vydko
 
 @Composable
-fun SupportScreen(onBack: () -> Unit, onCrypto: (String) -> Unit) {
+fun SupportScreen(onBack: () -> Unit, onClose: () -> Unit, onCrypto: (String) -> Unit) {
     val c = Vydko.colors
     val ctx = LocalContext.current
-    SubScreen(stringResource(R.string.dialog_support_title), onBack) {
+    SubScreen(stringResource(R.string.dialog_support_title), onBack, onClose) {
         GlassCard {
             Text(stringResource(R.string.dialog_support_thanks), color = c.text, fontSize = 18.sp)
             Text(stringResource(R.string.dialog_support_intro), color = c.textSecondary, fontSize = 14.sp)
@@ -54,16 +54,16 @@ fun SupportScreen(onBack: () -> Unit, onCrypto: (String) -> Unit) {
 
 /** Stateful-обгортка: єдине, що потрібно від ViewModel, — показ toast. */
 @Composable
-fun CryptoScreen(key: String, vm: MainViewModel, onBack: () -> Unit) {
-    CryptoScreenContent(key, onToast = { vm.toast(it) }, onBack = onBack)
+fun CryptoScreen(key: String, vm: MainViewModel, onBack: () -> Unit, onClose: () -> Unit) {
+    CryptoScreenContent(key, onToast = { vm.toast(it) }, onBack = onBack, onClose = onClose)
 }
 
 @Composable
-private fun CryptoScreenContent(key: String, onToast: (UiText) -> Unit, onBack: () -> Unit) {
+private fun CryptoScreenContent(key: String, onToast: (UiText) -> Unit, onBack: () -> Unit, onClose: () -> Unit) {
     val c = Vydko.colors
     val ctx = LocalContext.current
     val info = Constants.CRYPTO[key]
-    SubScreen(info?.let { stringResource(it.title) } ?: "", onBack) {
+    SubScreen(info?.let { stringResource(it.title) } ?: "", onBack, onClose) {
         if (info == null) return@SubScreen
         GlassCard {
             Text(stringResource(R.string.dialog_crypto_details), color = c.text, fontSize = 16.sp)
@@ -97,11 +97,11 @@ private fun CryptoScreenContent(key: String, onToast: (UiText) -> Unit, onBack: 
 @ScreenPreviews
 @Composable
 private fun SupportScreenPreview() = VydkoPreview(fillScreen = true) {
-    SupportScreen(onBack = {}, onCrypto = {})
+    SupportScreen(onBack = {}, onClose = {}, onCrypto = {})
 }
 
 @ScreenPreviews
 @Composable
 private fun CryptoScreenPreview() = VydkoPreview(fillScreen = true) {
-    CryptoScreenContent("btc", onToast = {}, onBack = {})
+    CryptoScreenContent("btc", onToast = {}, onClose = {}, onBack = {})
 }

@@ -85,7 +85,7 @@ private fun exactAlarmsAllowed(ctx: Context): Boolean =
 
 /** Stateful-обгортка: стан форми, перевірка дозволів, збереження. UI — у [NotificationSettingsContent]. */
 @Composable
-fun NotificationSettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
+fun NotificationSettingsScreen(vm: MainViewModel, onBack: () -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val saved by vm.notificationSettings.collectAsState(initial = NotificationSettings())
 
@@ -159,7 +159,8 @@ fun NotificationSettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
         onGrantPermission = { requestNotificationPermission() },
         onOpenExactAlarms = { openExactAlarmSettings(ctx) },
         onSave = { save() },
-        onBack = onBack
+        onBack = onBack,
+        onClose = onClose
     )
 }
 
@@ -176,7 +177,8 @@ private fun NotificationSettingsContent(
     onGrantPermission: () -> Unit,
     onOpenExactAlarms: () -> Unit,
     onSave: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onClose: () -> Unit
 ) {
     val c = Vydko.colors
 
@@ -192,6 +194,7 @@ private fun NotificationSettingsContent(
     SubScreen(
         title = stringResource(R.string.dialog_timer_title),
         onBack = onBack,
+        onClose = onClose,
         bottomBar = {
             NavActionBar(
                 first = NavButton(
@@ -413,7 +416,8 @@ private fun PreviewNotifications(
         onGrantPermission = {},
         onOpenExactAlarms = {},
         onSave = {},
-        onBack = {}
+        onBack = {},
+        onClose = {}
     )
 }
 

@@ -27,6 +27,7 @@ import com.rodnen.vydko.ui.preview.VydkoPreview
 fun SettingsScreen(
     vm: MainViewModel,
     onBack: () -> Unit,
+    onClose: () -> Unit,
     onNotifications: () -> Unit,
     onSupport: () -> Unit,
     onAbout: () -> Unit,
@@ -50,6 +51,7 @@ fun SettingsScreen(
         onSetTheme = { vm.setTheme(it) },
         onSetLanguage = { vm.setLanguage(it) },
         onBack = onBack,
+        onClose = onClose,
         onNotifications = onNotifications,
         onSupport = onSupport,
         onAbout = onAbout,
@@ -68,6 +70,7 @@ private fun SettingsScreenContent(
     onSetTheme: (ThemeMode) -> Unit,
     onSetLanguage: (String) -> Unit,
     onBack: () -> Unit,
+    onClose: () -> Unit,
     onNotifications: () -> Unit,
     onSupport: () -> Unit,
     onAbout: () -> Unit,
@@ -82,7 +85,7 @@ private fun SettingsScreenContent(
     }
     val langLabel = if (langTag == "en") stringResource(R.string.lang_en) else stringResource(R.string.lang_uk)
 
-    SubScreen(stringResource(R.string.settings), onBack) {
+    SubScreen(stringResource(R.string.settings), onBack, onClose) {
         SectionTitle(stringResource(R.string.settings_section_general))
         SettingsGroup(
             listOf(
@@ -172,7 +175,7 @@ private fun PreviewSettings(
         provider = Provider.YASNO, theme = theme, langTag = "uk",
         notificationsEnabled = notificationsEnabled, hasUpdate = hasUpdate,
         onSetProvider = {}, onSetTheme = {}, onSetLanguage = {},
-        onBack = {}, onNotifications = {}, onSupport = {}, onAbout = {}, onBugReport = {},
+        onBack = {}, onClose = {}, onNotifications = {}, onSupport = {}, onAbout = {}, onBugReport = {},
     )
 }
 

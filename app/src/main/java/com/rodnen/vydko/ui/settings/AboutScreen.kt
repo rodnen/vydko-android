@@ -39,7 +39,9 @@ import com.rodnen.vydko.core.Formatters
 import com.rodnen.vydko.domain.UpdateResult
 import com.rodnen.vydko.ui.common.GlassCard
 import com.rodnen.vydko.ui.common.SubScreen
+import com.rodnen.vydko.ui.main.InstallState
 import com.rodnen.vydko.ui.main.MainViewModel
+import com.rodnen.vydko.ui.main.UpdateInstallSection
 import com.rodnen.vydko.ui.main.VersionState
 import com.rodnen.vydko.ui.preview.ScreenPreviews
 import com.rodnen.vydko.ui.preview.VydkoPreview
@@ -60,17 +62,31 @@ internal fun openUrl(ctx: android.content.Context, url: String) {
 
 /** Stateful-обгортка: читає стан із [MainViewModel] і малює [AboutScreenContent]. */
 @Composable
-fun AboutScreen(vm: MainViewModel, onBack: () -> Unit, onPermissions: () -> Unit) {
+fun AboutScreen(
+    vm: MainViewModel,
+    onBack: () -> Unit,
+    onClose: () -> Unit,
+    onPermissions: () -> Unit
+) {
     LaunchedEffect(Unit) { vm.loadAboutInfo() }
+
+    val ctx = LocalContext.current
 
     AboutScreenContent(
         appVersion = vm.appVersion,
         cacheBytes = vm.cacheBytes,
         versionState = vm.versionState,
+        installState = vm.install,
         bannerUrl = vm.update?.url,
+
         onCheckUpdate = { vm.checkUpdate() },
         onClearCache = { vm.clearCache() },
+
+        onStartUpdate = { vm.startUpdate(ctx) },
+        onOpenDownloads = { vm.openDownloads(ctx) },
+
         onBack = onBack,
+        onClose = onClose,
         onPermissions = onPermissions
     )
 }
@@ -80,11 +96,17 @@ private fun AboutScreenContent(
     appVersion: String,
     cacheBytes: Long,
     versionState: VersionState,
-    /** Посилання з банера оновлення (якщо воно вже відоме). */
+    installState: InstallState,
     bannerUrl: String?,
+
     onCheckUpdate: () -> Unit,
     onClearCache: () -> Unit,
+
+    onStartUpdate: () -> Unit,
+    onOpenDownloads: () -> Unit,
+
     onBack: () -> Unit,
+    onClose: () -> Unit,
     onPermissions: () -> Unit
 ) {
     val c = Vydko.colors
@@ -100,7 +122,7 @@ private fun AboutScreenContent(
         }.getOrNull()
     }
 
-    SubScreen(stringResource(R.string.dialog_about_title), onBack) {
+    SubScreen(stringResource(R.string.dialog_about_title), onBack, onClose) {
         GlassCard {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
@@ -175,22 +197,36 @@ private fun AboutScreenContent(
                 stringResource(R.string.dialog_about_app_cache),
                 fmt.formatBytes(cacheBytes)
             )
-            TextButton(
-                onClick = onClearCache,
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .glass(RoundedCornerShape(14.dp))
-                    .background(c.statusBgDanger)
+                    .background(c.statusBgDanger, RoundedCornerShape(14.dp))
+                    .clickable(
+                        onClick = onClearCache
+                    )
+                    .padding(vertical = 8.dp, horizontal = 16.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.dialog_about_clear_cache), color = c.statusBadgeDanger)
+                Text(
+                    stringResource(R.string.dialog_about_clear_cache),
+                    color = c.statusBadgeDanger,
+                    fontSize = 14.sp
+                )
             }
         }
 
         // Оновлення
         val state = versionState
+
+        val done = (state as? VersionState.Done)?.result as? UpdateResult.Success
+        val updateAvailable = done?.cmp == -1
+
         val text: String? = when (state) {
             VersionState.Idle -> null
             VersionState.Checking -> stringResource(R.string.loading)
+
             is VersionState.Done -> when (val r = state.result) {
                 is UpdateResult.Success -> when (r.cmp) {
                     -1 -> stringResource(R.string.version_state_available, r.latestVer)
@@ -200,8 +236,12 @@ private fun AboutScreenContent(
                 }
 
                 is UpdateResult.RateLimited -> {
-                    val min =
-                        maxOf(1, ceil((r.resetAt - System.currentTimeMillis()) / 60000.0).toInt())
+                    val min = maxOf(
+                        1,
+                        ceil(
+                            (r.resetAt - System.currentTimeMillis()) / 60000.0
+                        ).toInt()
+                    )
                     stringResource(R.string.version_rate_limit, min.toString())
                 }
 
@@ -213,40 +253,39 @@ private fun AboutScreenContent(
         }
 
         Column(
-            Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TextButton(
-                onClick = onCheckUpdate,
-                enabled = state !is VersionState.Checking,
+            // Перевірка оновлення
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .glass(RoundedCornerShape(14.dp))
-                    .background(c.accent)
+                    .background(c.accent, RoundedCornerShape(14.dp))
+                    .clickable(
+                        enabled = state !is VersionState.Checking,
+                        onClick = onCheckUpdate
+                    )
+                    .padding(vertical = 8.dp, horizontal = 16.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    stringResource(R.string.dialog_about_check_update), color = c.textForAccent
+                    stringResource(R.string.dialog_about_check_update),
+                    color = c.textForAccent,
+                    fontSize = 14.sp
                 )
+
                 Spacer(Modifier.width(8.dp))
-                AppIcon(R.drawable.ic_refresh, tint = c.textForAccent, size = 18.dp)
+
+                AppIcon(
+                    R.drawable.ic_refresh,
+                    tint = c.textForAccent,
+                    size = 18.dp
+                )
             }
 
-            val done = (state as? VersionState.Done)?.result as? UpdateResult.Success
-            val url = done?.takeIf { it.cmp == -1 }?.url ?: bannerUrl
-            if (url != null) {
-                TextButton(
-                    onClick = { openUrl(ctx, url) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .glass(RoundedCornerShape(14.dp))
-                        .background(c.accent)
-                ) {
-                    Text(
-                        stringResource(R.string.version_available_message).trim(),
-                        color = c.textForAccent
-                    )
-                }
-            }
-
+            // Інформація про перевірку
             if (text != null) {
                 Text(
                     text,
@@ -254,6 +293,18 @@ private fun AboutScreenContent(
                     fontSize = 14.sp,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center
+                )
+            }
+
+            // Встановлення оновлення
+            if (updateAvailable) {
+                UpdateInstallSection(
+                    state = installState,
+                    onStart = onStartUpdate,
+                    onOpenDownloads = onOpenDownloads,
+                    onOpenRelease = {
+                        openUrl(ctx, done.url ?: bannerUrl ?: Constants.GITHUB_URL)
+                    }
                 )
             }
         }
@@ -305,19 +356,21 @@ private fun InfoLine(
                 size = 16.dp,
                 modifier = Modifier.padding(start = 8.dp)
             )
+
             InfoAction.EXTERNAL -> AppIcon(
                 R.drawable.ic_open_external,
                 tint = c.accentText,
                 size = 16.dp,
                 modifier = Modifier.padding(start = 8.dp)
             )
+
             InfoAction.NONE -> Unit
         }
     }
 }
 
 @Composable
-fun PermissionsScreen(onBack: () -> Unit) {
+fun PermissionsScreen(onBack: () -> Unit, onClose: () -> Unit) {
     val c = Vydko.colors
     val hosts = listOf(
         "app.yasno.ua" to R.drawable.ic_yasno,
@@ -332,7 +385,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
         R.drawable.ic_alarm to R.string.permission_exact_alarms,
         R.drawable.ic_clock to R.string.permission_boot
     )
-    SubScreen(stringResource(R.string.dialog_permissions_title), onBack) {
+    SubScreen(stringResource(R.string.dialog_permissions_title), onBack, onClose) {
         GlassCard {
             Row(
                 verticalAlignment = Alignment.CenterVertically
@@ -475,7 +528,12 @@ private fun PreviewAbout(versionState: VersionState, bannerUrl: String? = null) 
             onCheckUpdate = {},
             onClearCache = {},
             onBack = {},
-            onPermissions = {})
+            onClose = {},
+            onPermissions = {},
+            installState = InstallState.Idle,
+            onStartUpdate = {},
+            onOpenDownloads = {}
+        )
     }
 
 @ScreenPreviews
@@ -495,5 +553,5 @@ private fun AboutScreenUpdateAvailablePreview() = PreviewAbout(
 @ScreenPreviews
 @Composable
 private fun PermissionsScreenPreview() = VydkoPreview(fillScreen = true) {
-    PermissionsScreen(onBack = {})
+    PermissionsScreen(onBack = {}, onClose = {})
 }

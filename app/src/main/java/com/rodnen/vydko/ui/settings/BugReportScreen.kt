@@ -43,7 +43,7 @@ private const val MAX_STEPS = 1000
 
 /** Двокроковий звіт про помилку: 1) опис проблеми, 2) кроки для відтворення. */
 @Composable
-fun BugReportScreen(vm: MainViewModel, onBack: () -> Unit) {
+fun BugReportScreen(vm: MainViewModel, onBack: () -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var step by rememberSaveable { mutableIntStateOf(1) }
     var problem by rememberSaveable { mutableStateOf("") }
@@ -94,7 +94,8 @@ fun BugReportScreen(vm: MainViewModel, onBack: () -> Unit) {
             if (step == 1) problem = v else steps = v
             error = null
         },
-        onTopBack = { if (step == 2 && !sending) step = 1 else onBack() },
+        onBack = { if (step == 2 && !sending) step = 1 else onBack() },
+        onClose = { onClose() },
         onSecondary = { if (step == 2) step = 1 else onBack() },
         onPrimary = {
             if (validate()) {
@@ -112,7 +113,8 @@ private fun BugReportContent(
     @StringRes errorRes: Int?,
     sending: Boolean,
     onValueChange: (String) -> Unit,
-    onTopBack: () -> Unit,
+    onBack: () -> Unit,
+    onClose: () -> Unit,
     onSecondary: () -> Unit,
     onPrimary: () -> Unit
 ) {
@@ -127,7 +129,8 @@ private fun BugReportContent(
 
     SubScreen(
         title = stringResource(R.string.dialog_bug_report_title),
-        onBack = onTopBack,
+        onBack = onBack,
+        onClose = onClose,
         bottomBar = {
             NavActionBar(
                 first = NavButton(
@@ -195,7 +198,7 @@ private fun PreviewBugReport(
     sending: Boolean = false
 ) =
     VydkoPreview(fillScreen = true) {
-        BugReportContent(step, value, errorRes, sending, {}, {}, {}, {})
+        BugReportContent(step, value, errorRes, sending, {}, {}, {}, {}, {})
     }
 
 @ScreenPreviews

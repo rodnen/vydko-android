@@ -71,6 +71,8 @@
     <string name="dialog_copy_success">Copied successfully</string>
     <string name="dialog_copy_failure">Could not copy</string>
     <string name="dialog_cache_cleared">Cache cleared</string>
+    <string name="offline_data_title">No connection — showing saved data</string>
+    <string name="offline_data_saved_at">Saved %1$s</string>
     <string name="dialog_try_again">Please try again</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_next">Next</string>
@@ -160,6 +162,16 @@
     <string name="update_github_no_releases">No releases found</string>
     <string name="update_notification_title">Update available</string>
     <string name="update_notification_message">Version %1$s is available. Click to view it.</string>
+    <string name="update_install">Download update</string>
+    <string name="update_downloading">Downloading update… %1$d%%</string>
+    <string name="update_ready">Update downloaded</string>
+    <string name="update_install_now">Install</string>
+    <string name="update_permission_needed">To install the update, allow this app to install apps.</string>
+    <string name="update_download_started">The update is downloading. When it finishes, tap the notification or open Downloads and tap the file to install it.</string>
+    <string name="update_open_downloads">Open Downloads</string>
+    <string name="update_no_apk">The release has no APK file.</string>
+    <string name="update_download_failed">Failed to download the update: %1$s</string>
+    <string name="update_open_release">Release page</string>
     <string name="error_unknown">Unknown error</string>
     <string name="message_router_invalid_message">Invalid message</string>
     <string name="api_yasno_http_error">Yasno API error (HTTP %1$s: %2$s)</string>

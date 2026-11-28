@@ -71,6 +71,8 @@
     <string name="dialog_copy_success">Успішно скопійовано</string>
     <string name="dialog_copy_failure">Не вдалося скопіювати</string>
     <string name="dialog_cache_cleared">Кеш очищено</string>
+    <string name="offline_data_title">Немає зв\'язку — показано збережені дані</string>
+    <string name="offline_data_saved_at">Збережено %1$s</string>
     <string name="dialog_try_again">Спробуйте ще раз</string>
     <string name="dialog_cancel">Скасувати</string>
     <string name="dialog_next">Далі</string>
@@ -160,6 +162,16 @@
     <string name="update_github_no_releases">Релізи не знайдено</string>
     <string name="update_notification_title">Доступне оновлення</string>
     <string name="update_notification_message">Вийшла версія %1$s. Натисніть, щоб переглянути її.</string>
+    <string name="update_install">Завантажити оновлення</string>
+    <string name="update_downloading">Завантаження оновлення… %1$d%%</string>
+    <string name="update_ready">Оновлення завантажено</string>
+    <string name="update_install_now">Встановити</string>
+    <string name="update_permission_needed">Щоб встановити оновлення, дозвольте цьому застосунку встановлювати програми.</string>
+    <string name="update_download_started">Оновлення завантажується. Коли воно завершиться, торкніться сповіщення або відкрийте «Завантаження» і натисніть на файл, щоб встановити.</string>
+    <string name="update_open_downloads">Відкрити «Завантаження»</string>
+    <string name="update_no_apk">У релізі немає APK-файлу.</string>
+    <string name="update_download_failed">Не вдалося завантажити оновлення: %1$s</string>
+    <string name="update_open_release">Сторінка релізу</string>
     <string name="error_unknown">Невідома помилка</string>
     <string name="message_router_invalid_message">Некоректне повідомлення</string>
     <string name="api_yasno_http_error">Помилка Yasno API (HTTP %1$s: %2$s)</string>

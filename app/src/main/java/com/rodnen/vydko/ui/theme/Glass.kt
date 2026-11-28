@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -29,13 +30,34 @@ import com.rodnen.vydko.ui.preview.VydkoPreview
 @Composable
 fun Modifier.glass(
     shape: Shape = RoundedCornerShape(13.dp),
-    highlighted: Boolean = false
+    highlighted: Boolean = false,
+    selected: Boolean = false,
 ): Modifier {
     val c = Vydko.colors
+
     return this
         .clip(shape)
-        .background(if (highlighted) c.accentGlass else c.glass, shape)
-        .border(BorderStroke(1.dp, if (highlighted) c.accent else c.glassBorder), shape)
+        .background(
+            color = when {
+                selected -> c.accent
+                highlighted -> c.accentGlass
+                else -> c.glass
+            },
+            shape = shape
+        )
+        .then(
+            if (!selected) {
+                Modifier.border(
+                    BorderStroke(
+                        1.dp,
+                        c.glassBorder
+                    ),
+                    shape
+                )
+            } else {
+                Modifier
+            }
+        )
 }
 
 @Composable
@@ -56,18 +78,19 @@ fun GlassIconButton(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     tint: Color = Vydko.colors.text,
-    highlighted: Boolean = false
+    highlighted: Boolean = false,
+    selected: Boolean = false,
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .glass(RoundedCornerShape(50), highlighted)
+            .glass(RoundedCornerShape(50), highlighted, selected)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painterResource(icon),
-            contentDescription, tint = tint,
+            contentDescription, tint = if(selected) Vydko.colors.textForAccent else tint,
             modifier = Modifier.size(16.dp)
         )
     }
@@ -83,8 +106,12 @@ private fun GlassPreview() = VydkoPreview {
         Spacer(Modifier.width(12.dp))
         Box(Modifier.size(64.dp).glass(RoundedCornerShape(16.dp), highlighted = true))
         Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(64.dp).glass(RoundedCornerShape(16.dp), selected = true))
+        Spacer(Modifier.width(12.dp))
         GlassIconButton(R.drawable.ic_settings, "Налаштування", onClick = {})
         Spacer(Modifier.width(12.dp))
         GlassIconButton(R.drawable.ic_refresh, "Оновити", onClick = {}, highlighted = true)
+        Spacer(Modifier.width(12.dp))
+        GlassIconButton(R.drawable.ic_refresh, "Оновити", onClick = {}, highlighted = true, selected = true)
     }
 }

@@ -44,14 +44,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodnen.vydko.R
@@ -68,6 +73,7 @@ import kotlinx.coroutines.launch
 fun SubScreen(
     title: String,
     onBack: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     scroll: Boolean = true,
     bottomBar: (@Composable () -> Unit)? = null,
@@ -121,7 +127,13 @@ fun SubScreen(
                     )
                 }
 
-                Spacer(Modifier.width(8.dp + 40.dp))
+                Spacer(Modifier.width(8.dp))
+
+                GlassIconButton(
+                    R.drawable.ic_cross,
+                    stringResource(R.string.close),
+                    onClose
+                )
             }
 
             Column(
@@ -397,55 +409,96 @@ private fun AppBottomSheet(
     }
 }
 
+
 @Composable
 private fun <T> OptionsSheetContent(
     title: String? = null,
     options: List<Pair<T, String>>,
     selected: T? = null,
     columns: Int = 1,
+    contentAlignment: Alignment = Alignment.Center,
     fullWidthIndices: Set<Int> = emptySet(),
+    dividerColor: Color = Vydko.colors.glassBorderSubtle,
+    dividerThickness: Dp = 1.dp,
     onSelect: (T) -> Unit
 ) {
+    val safeColumns = columns.coerceAtLeast(1)
     val c = Vydko.colors
+
     Column(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp)
     ) {
         SetSheetTitle(title)
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            columns = GridCells.Fixed(safeColumns),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
             contentPadding = PaddingValues(bottom = 16.dp),
             modifier = Modifier.weight(1f, fill = false)
         ) {
             itemsIndexed(
-                options,
+                items = options,
                 span = { index, _ ->
                     GridItemSpan(if (index in fullWidthIndices) maxLineSpan else 1)
                 }
-            ) { _, (value, label) ->
+            ) { index, (value, label) ->
                 val isSelected = selected != null && value == selected
+                val isFullWidth = index in fullWidthIndices
+                val showHorizontalDivider =
+                    (safeColumns == 1 || isFullWidth) && index < options.lastIndex
+
+                val nextIndex = index + 1
+                val hasNextItem = nextIndex < options.size
+                val nextIsFullWidth = nextIndex in fullWidthIndices
+                val showVerticalDivider =
+                    safeColumns > 1 && !isFullWidth && hasNextItem && !nextIsFullWidth
+
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .drawWithContent {
+                            drawContent()
+
+                            val strokeWidth = dividerThickness.toPx()
+
+                            if (showHorizontalDivider) {
+                                val y = size.height - strokeWidth / 2f
+                                drawLine(
+                                    color = dividerColor,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = strokeWidth
+                                )
+                            }
+
+                            if (showVerticalDivider) {
+                                val x = size.width - strokeWidth / 2f
+                                drawLine(
+                                    color = dividerColor,
+                                    start = Offset(x, 0f),
+                                    end = Offset(x, size.height),
+                                    strokeWidth = strokeWidth
+                                )
+                            }
+                        }
                         .then(
                             if (isSelected) {
-                                Modifier.glass(RoundedCornerShape(14.dp), highlighted = true)
-                            } else Modifier
+                                Modifier.glass(RectangleShape, selected = true)
+                            } else {
+                                Modifier
+                            }
                         )
                         .clickable { onSelect(value) }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
-                    contentAlignment = if (columns > 1) Alignment.Center else Alignment.CenterStart
+                    contentAlignment = contentAlignment
                 ) {
                     Text(
-                        label,
-                        color = if (isSelected) c.accentText else c.text,
-                        fontSize = 16.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                        text = label,
+                        color = if (isSelected) c.textForAccent else c.text,
+                        fontSize = 16.sp
                     )
                 }
             }
@@ -462,12 +515,13 @@ fun <T> OptionsBottomSheet(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
     columns: Int = 1,
+    contentAlignment: Alignment = Alignment.Center,
     fullWidthIndices: Set<Int> = emptySet()
 ) = AppBottomSheet(
     onDismiss = onDismiss,
     showDragHandle = title.isNullOrBlank()
 ) { dismiss ->
-    OptionsSheetContent(title, options, selected, columns, fullWidthIndices) { value ->
+    OptionsSheetContent(title, options, selected, columns,contentAlignment, fullWidthIndices) { value ->
         onSelect(value)
         dismiss()
     }
@@ -512,7 +566,7 @@ fun InfoBottomSheet(
 @Composable
 private fun SubScreenPreview() = VydkoPreview {
     Box(Modifier.height(360.dp)) {
-        SubScreen(title = "Налаштування", onBack = {}) {
+        SubScreen(title = "Налаштування", onBack = {}, onClose = {}) {
             SectionTitle("Загальні")
             SettingsGroup(
                 listOf(
@@ -581,12 +635,30 @@ private fun ChoiceDialogPreview() = VydkoPreview {
 
 @ThemePreviews
 @Composable
-private fun OptionsSheetContentPreview() = VydkoPreview {
+private fun OptionsSheetContentQueuePreview() = VydkoPreview {
     Column(Modifier.background(Vydko.colors.dialogBg)) {
         OptionsSheetContent(
             title = "Черга",
             options = listOf("all" to "Усі") + (1..6).flatMap { g -> (1..2).map { "$g.$it" to "$g.$it" } },
             selected = "3.1", columns = 2, fullWidthIndices = setOf(0), onSelect = {}
+        )
+    }
+}
+
+
+@ThemePreviews
+@Composable
+private fun OptionsSheetContentDsoPreview() = VydkoPreview {
+    Column(Modifier.background(Vydko.colors.dialogBg)) {
+        OptionsSheetContent(
+            title = "ОСР",
+            options = listOf(
+                "not_selected" to "Не обрано",
+                "dnem" to "ДнЕМ",
+                "cek" to "ЦЕК",
+                "kem" to "КЕМ"
+            ),
+            selected = "not_selected", columns = 1, onSelect = {}
         )
     }
 }

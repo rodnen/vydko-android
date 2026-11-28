@@ -146,24 +146,25 @@ private fun AppRoot() {
                 SettingsScreen(
                     vm,
                     onBack = { nav.popBackStack() },
+                    onClose = { nav.navigate(Routes.MAIN) },
                     onNotifications = { nav.navigate(Routes.NOTIFICATIONS) },
                     onSupport = { nav.navigate(Routes.SUPPORT) },
                     onAbout = { nav.navigate(Routes.ABOUT) },
                     onBugReport = { nav.navigate(Routes.BUG) }
                 )
             }
-            composable(Routes.NOTIFICATIONS) { NotificationSettingsScreen(vm) { nav.popBackStack() } }
+            composable(Routes.NOTIFICATIONS) { NotificationSettingsScreen(vm, onBack = { nav.popBackStack() }, onClose = {nav.navigate(Routes.MAIN)})  }
             composable(Routes.ABOUT) {
-                AboutScreen(vm, onBack = { nav.popBackStack() }, onPermissions = { nav.navigate(Routes.PERMISSIONS) })
+                AboutScreen(vm, onBack = { nav.popBackStack() }, onClose = { nav.navigate(Routes.MAIN) } ,onPermissions = { nav.navigate(Routes.PERMISSIONS) })
             }
-            composable(Routes.PERMISSIONS) { PermissionsScreen { nav.popBackStack() } }
+            composable(Routes.PERMISSIONS) { PermissionsScreen (onBack = { nav.popBackStack() }, onClose = { nav.navigate(Routes.MAIN) }) }
             composable(Routes.SUPPORT) {
-                SupportScreen(onBack = { nav.popBackStack() }, onCrypto = { nav.navigate(Routes.crypto(it)) })
+                SupportScreen(onBack = { nav.popBackStack() }, onClose = {nav.navigate(Routes.MAIN)}, onCrypto = { nav.navigate(Routes.crypto(it)) })
             }
             composable(Routes.CRYPTO) { entry ->
-                CryptoScreen(entry.arguments?.getString("key").orEmpty(), vm) { nav.popBackStack() }
+                CryptoScreen(entry.arguments?.getString("key").orEmpty(), vm, onBack = { nav.popBackStack() }, onClose = {nav.navigate(Routes.MAIN)})
             }
-            composable(Routes.BUG) { BugReportScreen(vm) { nav.popBackStack() } }
+            composable(Routes.BUG) { BugReportScreen(vm, onBack = { nav.popBackStack() }, onClose = {nav.navigate(Routes.MAIN)})  }
         }
 
         ToastHost(

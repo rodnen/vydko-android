@@ -111,6 +111,11 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val fmt = remember(locale) { Formatters(locale) }
     val selection by vm.selection.collectAsState()
+    val groups by vm.select.groups.collectAsState()
+
+    val queueOptions = remember(groups, selection.group) {
+        vm.select.queueOptions(selection.group)
+    }
 
     // «Годинник» для підсвічування поточного слота та зворотного відліку
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -129,7 +134,7 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     android.util.Log.d("AddressDebug", "address summary = ${address.cityText}")
     val state = MainScreenState(
         selection = selection,
-        queueOptions = vm.select.queueOptions(selection.regionId),
+        queueOptions = queueOptions,
         dsoOptions = vm.select.options(selection.provider),
         content = vm.content,
         dayType = vm.dayType,
@@ -180,6 +185,7 @@ fun MainScreenContent(
     val c = Vydko.colors
     val density = LocalDensity.current
     val updatedOn = (state.content as? ContentState.Data)?.data?.updatedOn
+    val offlineSince = (state.content as? ContentState.Data)?.data?.staleSince
     var barHeight by remember { mutableStateOf(0.dp) }
     val fadeHeight = 40.dp
 
@@ -203,6 +209,16 @@ fun MainScreenContent(
             }
 
             SelectorsRow(state, actions)
+
+            offlineSince?.let { ts ->
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    OfflineChip(fmt, ts)
+                }
+            }
 
             updatedOn?.let { ts ->
                 Box(
@@ -511,6 +527,33 @@ private fun ScheduleList(
             }
         }
 
+    }
+}
+
+@Composable
+private fun OfflineChip(fmt: Formatters, savedAt: Long) {
+    val c = Vydko.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(R.drawable.ic_warning, tint = c.accentText, size = 16.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.offline_data_title),
+                color = c.accentText,
+                fontSize = 13.sp
+            )
+        }
+        Text(
+            stringResource(R.string.offline_data_saved_at, fmt.formatFullDate(savedAt)),
+            color = c.textSecondary,
+            fontSize = 12.sp
+        )
     }
 }
 

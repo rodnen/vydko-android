@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -201,14 +202,23 @@ fun DaySelector(
                 val x = if (initialized) indicatorX.value else targetX
                 val w = if (initialized) indicatorW.value else targetW
                 if (w > 0f) {
+                    val indicatorBrush = Brush.linearGradient(
+                        colorStops = arrayOf(
+                            0f to c.accent,
+                            1f to Color(0xB3FF8C00)
+                        ),
+                        start = Offset(x, 0f),
+                        end = Offset(x + w, size.height)
+                    )
                     drawRoundRect(
-                        color = c.accent,
+                        brush = indicatorBrush,
                         topLeft = Offset(x, 0f),
                         size = Size(w, size.height),
-                        cornerRadius = CornerRadius(size.height / 2)
+                        cornerRadius = CornerRadius(size.height / 2f)
                     )
                 }
-            }, horizontalArrangement = Arrangement.spacedBy(2.dp)
+            },
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         days.forEachIndexed { i, text ->
             DayButton(

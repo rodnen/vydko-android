@@ -2,6 +2,7 @@ package com.rodnen.vydko
 
 import android.app.Application
 import com.rodnen.vydko.data.local.AppCache
+import com.rodnen.vydko.data.local.OfflineStore
 import com.rodnen.vydko.data.local.SettingsStore
 import com.rodnen.vydko.data.local.TableCache
 import com.rodnen.vydko.data.local.UiPrefs
@@ -9,6 +10,7 @@ import com.rodnen.vydko.data.remote.AddressService
 import com.rodnen.vydko.data.remote.YasnoApi
 import com.rodnen.vydko.domain.BugReporter
 import com.rodnen.vydko.domain.ScheduleService
+import com.rodnen.vydko.domain.UpdateInstaller
 import com.rodnen.vydko.domain.UpdateService
 import com.rodnen.vydko.notifications.NotificationScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -26,8 +28,10 @@ class AppContainer(val app: Application) {
     val addressService = AddressService(app, yasnoApi)
     val tableCache = TableCache()
     val notificationScheduler = NotificationScheduler(app, settings, uiPrefs)
-    val scheduleService = ScheduleService(yasnoApi, addressService, tableCache, notificationScheduler)
+    val offlineStore = OfflineStore(app)
+    val scheduleService = ScheduleService(yasnoApi, addressService, tableCache, notificationScheduler, offlineStore)
     val updateService = UpdateService(app, settings, uiPrefs)
+    val updateInstaller = UpdateInstaller(app)
     val bugReporter = BugReporter(app)
 }
 

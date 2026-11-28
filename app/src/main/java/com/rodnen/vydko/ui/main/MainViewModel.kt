@@ -1,5 +1,6 @@
 package com.rodnen.vydko.ui.main
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,9 @@ import com.rodnen.vydko.ui.common.ToastKind
 import com.rodnen.vydko.ui.common.ToastMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -50,16 +54,29 @@ sealed interface VersionState {
     data class Done(val result: UpdateResult) : VersionState
 }
 
+/** Стан завантаження й встановлення оновлення. */
+sealed interface InstallState {
+    data object Idle : InstallState
+    data object Started : InstallState          // завантаження запущено, далі користувач встановлює сам
+    data class Failed(val text: UiText) : InstallState
+}
+
 class MainViewModel(private val c: AppContainer) : ViewModel() {
     private val cache = c.appCache
     val select = SelectManager(cache)
 
     var ready by mutableStateOf(false); private set
     var dayType by mutableStateOf(DayType.TODAY); private set
-    var content by mutableStateOf<ContentState>(ContentState.Loading); private set
+
+    /** Завантажені дні: обидва вантажаться разом, тому перемикання між ними миттєве. */
+    private var days by mutableStateOf<Map<DayType, ContentState>>(emptyMap())
+
+    /** Стан поточного (вибраного) дня. */
+    val content: ContentState get() = days[dayType] ?: ContentState.Loading
     var refreshing by mutableStateOf(false); private set
     var update by mutableStateOf<UpdateBanner?>(null); private set
     var versionState by mutableStateOf<VersionState>(VersionState.Idle); private set
+    var install by mutableStateOf<InstallState>(InstallState.Idle); private set
     var cacheBytes by mutableLongStateOf(0L); private set
     /** Початок сьогоднішньої доби — для підписів дат; оновлюється при поверненні в застосунок. */
     var clock by mutableLongStateOf(System.currentTimeMillis()); private set
@@ -100,35 +117,65 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
 
     // --- дані ---
 
-    fun loadData() {
+    /**
+     * [showLoading] = false — тихе оновлення (повернення в застосунок): старі дані лишаються
+     * на екрані, поки приходять нові.
+     */
+    fun loadData(showLoading: Boolean = true) {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch { fetch() }
+        loadJob = viewModelScope.launch { fetch(showLoading) }
     }
 
-    private suspend fun fetch() {
+    private suspend fun fetch(showLoading: Boolean = true) {
         val sel = select.state.value
-        if (!sel.isValid) { content = ContentState.Data(ScheduleData.CHOOSE); return }
-        content = ContentState.Loading
-        content = try {
-            ContentState.Data(c.scheduleService.build(sel.provider, sel.group, sel.regionId, sel.dsoId, dayType))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ApiException) {
-            ContentState.Error(e.text, e.url)
-        } catch (e: Exception) {
-            ContentState.Error(UiText.plain(e.message ?: e.toString()), null)
+        if (!sel.isValid) {
+            days = DayType.entries.associateWith { ContentState.Data(ScheduleData.CHOOSE) }
+            return
         }
+        // Спінер лише при першому завантаженні або після зміни вибору.
+        if (showLoading || days.isEmpty()) {
+            days = DayType.entries.associateWith { ContentState.Loading }
+        }
+
+        val results = coroutineScope {
+            DayType.entries.map { day ->
+                async {
+                    val state = loadDay(sel, day)
+                    days = days + (day to state)      // день з'являється, щойно він готовий
+                    state
+                }
+            }.awaitAll()
+        }
+
+        // Список груп приходить разом із розкладом. Якщо він змінився і вибрана група
+        // зникла (наприклад, збережена стара «5.2»), updateGroups скине її на «Усі»,
+        // і розклад треба завантажити заново.
+        val loaded = results.firstNotNullOfOrNull { (it as? ContentState.Data)?.data }
+        if (loaded != null && select.updateGroups(loaded.dsoKey, loaded.groups)) {
+            loadData()
+        }
+    }
+
+    private suspend fun loadDay(sel: Selection, day: DayType): ContentState = try {
+        ContentState.Data(c.scheduleService.build(sel.provider, sel.group, sel.regionId, sel.dsoId, day))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiException) {
+        ContentState.Error(e.text, e.url)
+    } catch (e: Exception) {
+        ContentState.Error(UiText.plain(e.message ?: e.toString()), null)
     }
 
     fun selectDay(type: DayType) {
         if (type == dayType) return
         dayType = type
-        loadData()
+        // Дані вже завантажені — перемикаємося миттєво. Перезавантажуємо лише якщо день не вдалося отримати.
+        if (days[type] !is ContentState.Data) loadData()
     }
 
     fun onResume() {
         clock = System.currentTimeMillis()
-        if (ready) loadData()
+        if (ready) loadData(showLoading = false)    // тихо: без спінера, старі дані лишаються
     }
 
     // --- вибір ---
@@ -162,7 +209,6 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             refreshing = true
             val started = System.currentTimeMillis()
-            content = ContentState.Loading
             cache.clearProviderData(cache.activeProvider)
             c.scheduleService.clearCache()
             loadJob?.cancel()
@@ -192,14 +238,15 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
 
     val appVersion get() = c.updateService.currentVersion
 
-    fun loadAboutInfo() { cacheBytes = c.settings.sizeBytes() }
+    fun loadAboutInfo() { cacheBytes = c.settings.sizeBytes() + c.offlineStore.sizeBytes() }
 
     fun clearCache() {
         viewModelScope.launch {
             c.scheduleService.clearCache()
+            c.offlineStore.clear()
             cache.clearAddressCaches()
             delay(400)
-            cacheBytes = c.settings.sizeBytes()
+            cacheBytes = c.settings.sizeBytes() + c.offlineStore.sizeBytes()
             toast(UiText.res(R.string.dialog_cache_cleared), ToastKind.SUCCESS)
         }
     }
@@ -213,6 +260,24 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
             if (r is UpdateResult.Success && r.cmp == -1) update = UpdateBanner(r.latestVer, r.url)
         }
     }
+
+    fun startUpdate(context: Context) {
+        viewModelScope.launch {
+            try {
+                val apk = c.updateInstaller.resolveLatestApk()
+                c.updateInstaller.download(context, apk)
+                install = InstallState.Started
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                install = InstallState.Failed(e.text)
+            } catch (e: Exception) {
+                install = InstallState.Failed(UiText.plain(e.message ?: e.toString()))
+            }
+        }
+    }
+
+    fun openDownloads(context: Context) = c.updateInstaller.openDownloads(context)
 
     suspend fun sendBugReport(problem: String, steps: String) =
         c.bugReporter.submit(problem, steps, select.state.value.provider.id)

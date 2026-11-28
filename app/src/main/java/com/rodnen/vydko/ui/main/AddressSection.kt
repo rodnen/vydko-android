@@ -291,6 +291,7 @@ private fun SuggestField(
                 title = label,
                 options = state.suggestions.map { it to it.label },
                 selected = null,
+                contentAlignment = Alignment.CenterStart,
                 onSelect = { item ->
                     actions.onSelect(field, item)
                 },

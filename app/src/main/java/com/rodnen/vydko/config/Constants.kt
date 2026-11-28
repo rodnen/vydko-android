@@ -58,12 +58,6 @@ object Constants {
     const val NOTIFY_MIN = 1
     const val NOTIFY_MAX = 180
 
-    // Шаблони черг: регіон -> (кількість груп, підгруп)
-    val QUEUE_PATTERNS: Map<String, Pair<Int, Int>> = mapOf(
-        "3" to (6 to 2),
-        "25" to (60 to 1)
-    )
-
     val DSO_OPTIONS: Map<Provider, List<DsoOption>> = mapOf(
         Provider.YASNO to listOf(
             DsoOption(NONE, NONE, R.string.dso_not_selected),

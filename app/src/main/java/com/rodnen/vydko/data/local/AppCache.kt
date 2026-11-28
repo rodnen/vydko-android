@@ -13,7 +13,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
-class SelectCache(var group: String? = null, var dsoId: String? = null, var regionId: String? = null)
+class SelectCache(
+    var group: String? = null,
+    var dsoId: String? = null,
+    var regionId: String? = null
+)
 
 @Serializable
 class LocationCache(
@@ -46,7 +50,10 @@ class ProviderCache(
 )
 
 @Serializable
-class CacheRoot(val providers: MutableMap<String, ProviderCache> = mutableMapOf())
+class CacheRoot(
+    val providers: MutableMap<String, ProviderCache> = mutableMapOf(),
+    val groups: MutableMap<String, List<String>> = mutableMapOf()
+)
 
 /**
  * Порт CacheManager: вибір черги/ОСР та збережена адреса окремо для кожного постачальника,
@@ -62,12 +69,16 @@ class AppCache(private val settings: SettingsStore, private val scope: Coroutine
     var activeProvider: Provider = Provider.YASNO
         private set
 
-    suspend fun ensureLoaded() { if (!loaded) load() }
+    suspend fun ensureLoaded() {
+        if (!loaded) load()
+    }
 
     suspend fun load() {
         saveJob?.cancel()
         activeProvider = Provider.fromId(settings.provider())
-        root = settings.appCache()?.let { runCatching { json.decodeFromString<CacheRoot>(it) }.getOrNull() } ?: CacheRoot()
+        root = settings.appCache()
+            ?.let { runCatching { json.decodeFromString<CacheRoot>(it) }.getOrNull() }
+            ?: CacheRoot()
         loaded = true
     }
 
@@ -95,6 +106,15 @@ class AppCache(private val settings: SettingsStore, private val scope: Coroutine
         scheduleSave()
     }
 
+    // --- групи за ОСР (dnem / kem / cek) ---
+    fun getGroups(dsoKey: String): List<String> = root.groups[dsoKey].orEmpty()
+
+    fun setGroups(dsoKey: String, groups: List<String>) {
+        if (dsoKey.isEmpty() || dsoKey == Constants.NONE) return
+        root.groups[dsoKey] = groups.toList()
+        scheduleSave()
+    }
+
     // --- location ---
     fun getLocation(p: Provider, dsoId: String): LocationCache = dso(p, dsoId).location
 
@@ -104,14 +124,26 @@ class AppCache(private val settings: SettingsStore, private val scope: Coroutine
     }
 
     // --- houses (TTL 24 год) ---
-    fun getHouses(p: Provider, dsoId: String, city: AddressItem?, street: AddressItem?): HousesCache? {
+    fun getHouses(
+        p: Provider,
+        dsoId: String,
+        city: AddressItem?,
+        street: AddressItem?
+    ): HousesCache? {
         val e = dso(p, dsoId).houses ?: return null
         if (e.city != city || e.street != street) return null
         if (System.currentTimeMillis() - e.cachedAt > Constants.CACHE_TTL_HOUSES_MS) return null
         return e
     }
 
-    fun setHouses(p: Provider, dsoId: String, city: AddressItem?, street: AddressItem?, data: JsonElement, ts: Long?) {
+    fun setHouses(
+        p: Provider,
+        dsoId: String,
+        city: AddressItem?,
+        street: AddressItem?,
+        data: JsonElement,
+        ts: Long?
+    ) {
         dso(p, dsoId).houses = HousesCache(city, street, data, ts, System.currentTimeMillis())
         scheduleSave()
     }
@@ -141,7 +173,12 @@ class AppCache(private val settings: SettingsStore, private val scope: Coroutine
     }
 
     fun clearAddressCaches() {
-        root.providers.values.forEach { pc -> pc.byDso.values.forEach { it.houses = null; it.houseData = null } }
+        root.providers.values.forEach { pc ->
+            pc.byDso.values.forEach {
+                it.houses = null; it.houseData = null
+            }
+        }
+        root.groups.clear()
         scheduleSave()
     }
 }

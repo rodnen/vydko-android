@@ -21,7 +21,7 @@ object YasnoRenderer {
         dayType: DayType,
         now: Long = System.currentTimeMillis()
     ): ScheduleData {
-        val groups = if (group == "all") data.keys.sortedWith(groupComparator) else listOf(group)
+        val groups = if (group == "all") extractYasnoGroups(data) else listOf(group)
         val rows = mutableListOf<SlotRow>()
         val outageDates = mutableListOf<Long>()
 

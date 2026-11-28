@@ -1,5 +1,6 @@
 package com.rodnen.vydko.domain
 
+import com.rodnen.vydko.config.Constants
 import kotlinx.serialization.Serializable
 
 /** Місто/вулиця/будинок. Для Yasno є id, для DTEK — лише назва. */
@@ -23,7 +24,13 @@ data class ScheduleData(
     val updatedOn: Long?,
     val outageDates: List<Long>,
     /** true, якщо рядки належать сьогоднішньому дню (тоді підсвічуємо поточний слот). */
-    val isToday: Boolean
+    val isToday: Boolean,
+    /** Актуальний список груп ОСР, що прийшов разом із розкладом. */
+    val groups: List<String> = emptyList(),
+    /** Ключ ОСР для кешу груп: dnem / kem / cek. */
+    val dsoKey: String = Constants.NONE,
+    /** Не null, якщо дані взято зі збереженої копії (немає зв'язку): час її збереження. */
+    val staleSince: Long? = null
 ) {
     companion object {
         val CHOOSE = ScheduleData(emptyList(), StatusType.CHOOSE, null, emptyList(), false)

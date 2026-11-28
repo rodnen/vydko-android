@@ -54,9 +54,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Справжній release-ключ, якщо є; інакше debug-ключ (щоб можна було встановити)
+            // Тільки справжній release-ключ. Якщо keystore.properties немає,
+            // APK буде НЕпідписаний (app-release-unsigned.apk), і його неможливо встановити.
             signingConfig = signingConfigs.findByName("release")
-                ?: signingConfigs.getByName("debug")
         }
 
         debug {
@@ -113,7 +113,6 @@ android {
 }
 
 dependencies {
-    implementation(libs.haze)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class AddressField { CITY, STREET, HOUSE }
 
@@ -31,7 +32,8 @@ class AddressManager(
     private val service: AddressService,
     private val selectedGroup: () -> String,
     private val onGroupSelected: suspend (String) -> Unit,
-    private val onError: (UiText) -> Unit
+    private val onError: (UiText) -> Unit,
+    private val searchDebounceMillis: Long = 500L
 ) {
     // --- стан для UI (Compose snapshot state) ---
     var visible by mutableStateOf(false); private set
@@ -145,7 +147,7 @@ class AddressManager(
         if (!dependsOk || text.trim().isEmpty() && field != AddressField.HOUSE) { closeSuggestions(); return }
         val r = repo ?: return
         searchJob = scope.launch {
-            delay(250)
+            delay(searchDebounceMillis.milliseconds)
             val matches = try {
                 when (field) {
                     AddressField.CITY -> r.searchCities(text.trim())

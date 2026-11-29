@@ -1,4 +1,7 @@
 import java.util.Properties
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 plugins {
     alias(libs.plugins.android.application)
@@ -66,6 +69,17 @@ android {
             applicationIdSuffix = ".debug"   // можна ставити поруч із release
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    applicationVariants.all {
+        val variant = this
+        if (variant.buildType.name == "release") {
+            outputs.all {
+                val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
+                val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                output.outputFileName = "vydko-v${variant.versionName}-release-$currentDate.apk"
+            }
         }
     }
 

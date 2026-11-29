@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +83,13 @@ private fun RowScope.NavBarButton(button: NavButton) {
     val shape = RoundedCornerShape(50)
     val contentColor = if (button.primary) c.onAccent else c.text
 
+    val primaryBrush = Brush.linearGradient(
+        colorStops = arrayOf(
+            0f to c.accent,
+            1f to Color(0xB3FF8C00)
+        )
+    )
+
     Row(
         Modifier
             .weight(1f)
@@ -88,7 +97,7 @@ private fun RowScope.NavBarButton(button: NavButton) {
             .alpha(if (button.enabled) 1f else 0.5f)
             .clip(shape)
             .then(
-                if (button.primary) Modifier.background(c.accent, shape)
+                if (button.primary) Modifier.background(primaryBrush, shape)
                 else Modifier.glass(shape)
             )
             .clickable(enabled = button.enabled, onClick = button.onClick)

@@ -248,9 +248,9 @@ fun MainScreenContent(
                 .height(barHeight + fadeHeight)
                 .background(
                     Brush.verticalGradient(
-                        0f to c.bottomScene.copy(alpha = 0f),
-                        0.65f to c.bottomScene.copy(alpha = 0.85f),
-                        1f to c.bottomScene
+                        0f to c.darkScene.copy(alpha = 0f),
+                        0.65f to c.darkScene.copy(alpha = 0.85f),
+                        1f to c.darkScene
                     )
                 )
         )

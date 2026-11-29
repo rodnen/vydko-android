@@ -89,7 +89,6 @@ fun BottomBar(
     val days = listOf(todayLabel, tomorrowLabel)
     val selectedIndex = if (dayType == DayType.TODAY) 0 else 1
 
-
     // Оновлення
     val spin = rememberInfiniteTransition(label = "spin")
     val angle by spin.animateFloat(
@@ -102,12 +101,11 @@ fun BottomBar(
     )
 
     Column(
-        modifier.fillMaxWidth(),               // modifier тепер на зовнішньому Column
+        modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.End
     ) {
-        // Кнопки над селектором, притиснуті вправо
         Column(
-            Modifier.padding(end = 14.dp),     // той самий горизонтальний відступ, що й у панелі
+            Modifier.padding(end = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             BarIcon(
@@ -127,7 +125,7 @@ fun BottomBar(
                 if (hasUpdate) {
                     Box(
                         Modifier
-                            .align(Alignment.TopEnd)   // без цього крапка опиниться зліва вгорі
+                            .align(Alignment.TopEnd)
                             .padding(4.dp)
                             .size(10.dp)
                             .clip(CircleShape)
@@ -137,7 +135,6 @@ fun BottomBar(
             }
         }
 
-        // Панель із селектором (без modifier, він уже на Column)
         Row(
             Modifier
                 .fillMaxWidth()

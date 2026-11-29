@@ -40,7 +40,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +63,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodnen.vydko.R
+import com.rodnen.vydko.ui.main.NavActionBar
+import com.rodnen.vydko.ui.main.NavButton
 import com.rodnen.vydko.ui.preview.ThemePreviews
 import com.rodnen.vydko.ui.preview.VydkoPreview
 import com.rodnen.vydko.ui.theme.AppIcon
@@ -81,21 +86,51 @@ fun SubScreen(
 ) {
     val c = Vydko.colors
     val scrollState = rememberScrollState()
-    val fadeHeight = 32.dp
 
     val fadeAlpha by animateFloatAsState(
         targetValue = if (scroll && scrollState.canScrollBackward) 1f else 0f,
         label = "topFade"
     )
 
+    var barHeight by remember { mutableStateOf(0.dp) }
+    val fadeHeight = 40.dp
+
     Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier
+                .fillMaxSize()
+                .then(if (scroll) Modifier.verticalScroll(scrollState) else Modifier)
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Spacer(Modifier.height(60.dp))
+            content()
+            if (bottomBar == null) {
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
+        }
+
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(barHeight + fadeHeight)
+                .background(
+                    Brush.verticalGradient(
+                        0f to c.darkScene,
+                        0.35f to c.darkScene.copy(alpha = 0.85f),
+                        1f to c.darkScene.copy(alpha = 0f)
+                    )
+                )
+        )
 
         Column(
             Modifier
-                .fillMaxSize()
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
                 .statusBarsPadding()
         ) {
-
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -135,39 +170,28 @@ fun SubScreen(
                     onClose
                 )
             }
-
-            Column(
-                modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                content()
-                if (bottomBar == null) {
-                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-                }
-            }
-            bottomBar?.let {
-                Box(Modifier.navigationBarsPadding()) { it() }
-            }
         }
-
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(fadeHeight)
-                .graphicsLayer { alpha = fadeAlpha }
-                .background(
-                    Brush.verticalGradient(
-                        0f to c.scene,
-                        0.35f to c.scene.copy(alpha = 0.85f),
-                        1f to c.scene.copy(alpha = 0f)
+        bottomBar?.let {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(barHeight + fadeHeight)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to c.darkScene.copy(alpha = 0f),
+                            0.65f to c.darkScene.copy(alpha = 0.85f),
+                            1f to c.darkScene
+                        )
                     )
-                )
-        )
+            )
+
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+            ) { it() }
+        }
     }
 }
 
@@ -566,7 +590,24 @@ fun InfoBottomSheet(
 @Composable
 private fun SubScreenPreview() = VydkoPreview {
     Box(Modifier.height(360.dp)) {
-        SubScreen(title = "Налаштування", onBack = {}, onClose = {}) {
+        SubScreen(
+            title = "Налаштування",
+            onBack = {},
+            onClose = {},
+            bottomBar = {
+                NavActionBar(
+                    first = NavButton(
+                        text = stringResource(R.string.dialog_cancel),
+                        onClick = {},
+                    ),
+                    second = NavButton(
+                        text = stringResource(R.string.dialog_save),
+                        primary = true,
+                        onClick = {},
+                    )
+                )
+            }
+        ) {
             SectionTitle("Загальні")
             SettingsGroup(
                 listOf(

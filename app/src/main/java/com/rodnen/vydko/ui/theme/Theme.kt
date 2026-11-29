@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 class VydkoColors(
     val dark: Boolean,
     val scene: Color,
-    val bottomScene: Color,
+    val darkScene: Color,
     val glass: Color,
     val glassStrong: Color,
     val glassBorder: Color,
@@ -50,7 +50,7 @@ class VydkoColors(
 private val DarkColors = VydkoColors(
     dark = true,
     scene = Color(0xFF242424),
-    bottomScene = Color(0xFF171717),
+    darkScene = Color(0xFF171717),
     glass = Color(0x992C2C2C),
     glassStrong = Color(0xFF343434),
     glassBorder = Color(0x1FFFFFFF),
@@ -89,7 +89,7 @@ private val DarkColors = VydkoColors(
 private val LightColors = VydkoColors(
     dark = false,
     scene = Color(0xFFD5C6B3),
-    bottomScene = Color(0xFF9D9284),
+    darkScene = Color(0xFF9D9284),
     glass = Color(0x4DFFFFFF),
     glassStrong = Color(0xFFFFFFFF),
     glassBorder = Color(0xB3EEEEEE),

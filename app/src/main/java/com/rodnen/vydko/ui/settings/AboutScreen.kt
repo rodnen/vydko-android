@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,11 @@ import com.rodnen.vydko.ui.theme.AppIcon
 import com.rodnen.vydko.ui.theme.Vydko
 import com.rodnen.vydko.ui.theme.glass
 import kotlin.math.ceil
+
+data class VersionText(
+    val text: String,
+    val type: Int
+)
 
 internal fun openUrl(ctx: android.content.Context, url: String) {
     runCatching {
@@ -123,29 +129,45 @@ private fun AboutScreenContent(
     }
 
     SubScreen(stringResource(R.string.dialog_about_title), onBack, onClose) {
-        GlassCard {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    Modifier
-                        .size(72.dp)
-                        .glass(RoundedCornerShape(20.dp))
-                        .background(c.appIconBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(painterResource(R.drawable.ic_app_logo), null, Modifier.size(50.dp))
-                }
-                Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Box(
+                Modifier
+                    .size(64.dp)
+                    .glass(RoundedCornerShape(16.dp))
+                    .background(c.appIconBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painterResource(R.drawable.ic_app_logo),
+                    null,
+                    Modifier.size(40.dp)
+                )
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.Start,
+            ) {
                 Text(
                     stringResource(R.string.ext_name),
                     color = c.text,
-                    fontSize = 22.sp,
+                    fontSize = 20.sp,
+                    textAlign = TextAlign.Start,
                     fontWeight = FontWeight.SemiBold
                 )
+
                 Text(
                     stringResource(R.string.app_description),
                     color = c.textSecondary,
                     fontSize = 14.sp,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Start
                 )
             }
         }
@@ -168,9 +190,9 @@ private fun AboutScreenContent(
                 stringResource(R.string.dialog_about_install_date),
                 if (installDate != null) fmt.formatFullDate(installDate) else stringResource(R.string.install_date_unknown)
             )
+        }
 
-            HorizontalDivider(color = c.glassBorderSubtle)
-
+        GlassCard{
             InfoLine(
                 icon = R.drawable.ic_github,
                 label = stringResource(R.string.github_repo),
@@ -189,7 +211,6 @@ private fun AboutScreenContent(
                 onClick = onPermissions
             )
         }
-
         // Кеш
         GlassCard {
             InfoLine(
@@ -197,11 +218,13 @@ private fun AboutScreenContent(
                 stringResource(R.string.dialog_about_app_cache),
                 fmt.formatBytes(cacheBytes)
             )
+
+            HorizontalDivider(color = c.glassBorderSubtle)
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .glass(RoundedCornerShape(14.dp))
-                    .background(c.statusBgDanger, RoundedCornerShape(14.dp))
                     .clickable(
                         onClick = onClearCache
                     )
@@ -211,7 +234,7 @@ private fun AboutScreenContent(
             ) {
                 Text(
                     stringResource(R.string.dialog_about_clear_cache),
-                    color = c.statusBadgeDanger,
+                    color = c.textSecondary,
                     fontSize = 14.sp
                 )
             }
@@ -223,16 +246,28 @@ private fun AboutScreenContent(
         val done = (state as? VersionState.Done)?.result as? UpdateResult.Success
         val updateAvailable = done?.cmp == -1
 
-        val text: String? = when (state) {
+        val text: VersionText? = when (state) {
             VersionState.Idle -> null
-            VersionState.Checking -> stringResource(R.string.loading)
+
+            VersionState.Checking -> VersionText(
+                stringResource(R.string.loading),
+                0
+            )
 
             is VersionState.Done -> when (val r = state.result) {
                 is UpdateResult.Success -> when (r.cmp) {
-                    -1 -> stringResource(R.string.version_state_available, r.latestVer)
-                    0 -> stringResource(R.string.version_state_current)
-                    1 -> stringResource(R.string.version_state_newer)
-                    else -> stringResource(R.string.version_state_unknown)
+                    -1 -> VersionText(
+                        stringResource(R.string.version_state_available, r.latestVer), 1
+                    )
+                    0 -> VersionText(
+                        stringResource(R.string.version_state_current), 2
+                    )
+                    1 -> VersionText(
+                        stringResource(R.string.version_state_newer), 3
+                    )
+                    else -> VersionText(
+                        stringResource(R.string.version_state_unknown), 4
+                    )
                 }
 
                 is UpdateResult.RateLimited -> {
@@ -242,70 +277,106 @@ private fun AboutScreenContent(
                             (r.resetAt - System.currentTimeMillis()) / 60000.0
                         ).toInt()
                     )
-                    stringResource(R.string.version_rate_limit, min.toString())
+
+                    VersionText(
+                        stringResource(R.string.version_rate_limit, min.toString()),
+                        5
+                    )
                 }
 
-                is UpdateResult.Failure -> stringResource(
-                    R.string.version_check_error_reason,
-                    r.message.asString()
+                is UpdateResult.Failure -> VersionText(
+                    stringResource(
+                        R.string.version_check_error_reason,
+                        r.message.asString()
+                    ),
+                    6
                 )
             }
         }
-
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Перевірка оновлення
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glass(RoundedCornerShape(14.dp))
-                    .background(c.accent, RoundedCornerShape(14.dp))
-                    .clickable(
-                        enabled = state !is VersionState.Checking,
-                        onClick = onCheckUpdate
-                    )
-                    .padding(vertical = 8.dp, horizontal = 16.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+        GlassCard {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    stringResource(R.string.dialog_about_check_update),
-                    color = c.textForAccent,
-                    fontSize = 14.sp
-                )
+                // Перевірка оновлення
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glass(RoundedCornerShape(14.dp))
+                        .background(c.accent, RoundedCornerShape(14.dp))
+                        .clickable(
+                            enabled = state !is VersionState.Checking,
+                            onClick = onCheckUpdate
+                        )
+                        .padding(vertical = 8.dp, horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.dialog_about_check_update),
+                        color = c.textForAccent,
+                        fontSize = 14.sp
+                    )
 
-                Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(8.dp))
 
-                AppIcon(
-                    R.drawable.ic_refresh,
-                    tint = c.textForAccent,
-                    size = 18.dp
-                )
-            }
+                    AppIcon(
+                        R.drawable.ic_refresh,
+                        tint = c.textForAccent,
+                        size = 18.dp
+                    )
+                }
 
-            // Інформація про перевірку
-            if (text != null) {
-                Text(
-                    text,
-                    color = c.textSecondary,
-                    fontSize = 14.sp,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            // Встановлення оновлення
-            if (updateAvailable) {
-                UpdateInstallSection(
-                    state = installState,
-                    onStart = onStartUpdate,
-                    onOpenDownloads = onOpenDownloads,
-                    onOpenRelease = {
-                        openUrl(ctx, done.url ?: bannerUrl ?: Constants.GITHUB_URL)
+                // Інформація про перевірку
+                text?.let {
+                    val color = when (it.type) {
+                        1 -> c.toastInfo
+                        2, 3 -> c.toastOk
+                        5, 6 -> c.toastDanger
+                        else -> c.toastWarn
                     }
-                )
+
+                    val icon = when (it.type) {
+                        1 -> R.drawable.ic_info
+                        2, 3 -> R.drawable.ic_check
+                        5, 6 -> R.drawable.ic_error
+                        else -> R.drawable.ic_warning
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AppIcon(
+                            icon,
+                            tint = color,
+                            size = 16.dp
+                        )
+
+                        Spacer(Modifier.width(8.dp))
+
+                        Text(
+                            text = it.text,
+                            color = color,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Start
+                        )
+                    }
+                }
+
+                // Встановлення оновлення
+                if (updateAvailable) {
+                    HorizontalDivider(color = c.glassBorderSubtle)
+                    UpdateInstallSection(
+                        state = installState,
+                        onStart = onStartUpdate,
+                        onOpenDownloads = onOpenDownloads,
+                        onOpenRelease = {
+                            openUrl(ctx, done.url ?: bannerUrl ?: Constants.GITHUB_URL)
+                        }
+                    )
+                }
             }
         }
     }

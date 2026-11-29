@@ -297,7 +297,8 @@ private fun SuggestField(
                 },
                 onDismiss = {
                     actions.onCloseSuggestions()
-                }
+                },
+                showHorizontalDivider = false
             )
         }
     }

@@ -87,11 +87,6 @@ fun SubScreen(
     val c = Vydko.colors
     val scrollState = rememberScrollState()
 
-    val fadeAlpha by animateFloatAsState(
-        targetValue = if (scroll && scrollState.canScrollBackward) 1f else 0f,
-        label = "topFade"
-    )
-
     var barHeight by remember { mutableStateOf(0.dp) }
     val fadeHeight = 40.dp
 
@@ -444,6 +439,8 @@ private fun <T> OptionsSheetContent(
     fullWidthIndices: Set<Int> = emptySet(),
     dividerColor: Color = Vydko.colors.glassBorderSubtle,
     dividerThickness: Dp = 1.dp,
+    showHorizontalDivider: Boolean = true,
+    showVerticalDivider: Boolean = true,
     onSelect: (T) -> Unit
 ) {
     val safeColumns = columns.coerceAtLeast(1)
@@ -471,14 +468,14 @@ private fun <T> OptionsSheetContent(
             ) { index, (value, label) ->
                 val isSelected = selected != null && value == selected
                 val isFullWidth = index in fullWidthIndices
-                val showHorizontalDivider =
-                    (safeColumns == 1 || isFullWidth) && index < options.lastIndex
+                val horizontalDivider =
+                    (safeColumns == 1 || isFullWidth) && index < options.lastIndex && showHorizontalDivider
 
                 val nextIndex = index + 1
                 val hasNextItem = nextIndex < options.size
                 val nextIsFullWidth = nextIndex in fullWidthIndices
-                val showVerticalDivider =
-                    safeColumns > 1 && !isFullWidth && hasNextItem && !nextIsFullWidth
+                val verticalDivider =
+                    safeColumns > 1 && !isFullWidth && hasNextItem && !nextIsFullWidth && showVerticalDivider
 
                 Box(
                     Modifier
@@ -488,7 +485,7 @@ private fun <T> OptionsSheetContent(
 
                             val strokeWidth = dividerThickness.toPx()
 
-                            if (showHorizontalDivider) {
+                            if (horizontalDivider) {
                                 val y = size.height - strokeWidth / 2f
                                 drawLine(
                                     color = dividerColor,
@@ -498,7 +495,7 @@ private fun <T> OptionsSheetContent(
                                 )
                             }
 
-                            if (showVerticalDivider) {
+                            if (verticalDivider) {
                                 val x = size.width - strokeWidth / 2f
                                 drawLine(
                                     color = dividerColor,
@@ -508,6 +505,7 @@ private fun <T> OptionsSheetContent(
                                 )
                             }
                         }
+                        .padding(vertical = 6.dp)
                         .then(
                             if (isSelected) {
                                 Modifier.glass(RectangleShape, selected = true)
@@ -540,12 +538,23 @@ fun <T> OptionsBottomSheet(
     onDismiss: () -> Unit,
     columns: Int = 1,
     contentAlignment: Alignment = Alignment.Center,
-    fullWidthIndices: Set<Int> = emptySet()
+    fullWidthIndices: Set<Int> = emptySet(),
+    showHorizontalDivider: Boolean = true,
+    showVerticalDivider: Boolean = true
 ) = AppBottomSheet(
     onDismiss = onDismiss,
     showDragHandle = title.isNullOrBlank()
 ) { dismiss ->
-    OptionsSheetContent(title, options, selected, columns,contentAlignment, fullWidthIndices) { value ->
+    OptionsSheetContent(
+        title = title,
+        options = options,
+        selected = selected,
+        columns = columns,
+        contentAlignment = contentAlignment,
+        fullWidthIndices = fullWidthIndices,
+        showVerticalDivider = showVerticalDivider,
+        showHorizontalDivider = showHorizontalDivider
+    ) { value ->
         onSelect(value)
         dismiss()
     }

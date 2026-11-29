@@ -133,13 +133,13 @@ private fun AppRoot() {
             exitTransition = {
                 slideOutHorizontally(
                     animationSpec = iosSlideSpring,
-                    targetOffsetX = { fullWidth -> -fullWidth / 3 }
+                    targetOffsetX = { fullWidth -> -fullWidth}
                 ) + fadeOut(animationSpec = iosFadeSpec, targetAlpha = 0.85f)
             },
             popEnterTransition = {
                 slideInHorizontally(
                     animationSpec = iosSlideSpring,
-                    initialOffsetX = { fullWidth -> -fullWidth / 3 }
+                    initialOffsetX = { fullWidth -> -fullWidth}
                 ) + fadeIn(animationSpec = iosFadeSpec, initialAlpha = 0.85f)
             },
             popExitTransition = {

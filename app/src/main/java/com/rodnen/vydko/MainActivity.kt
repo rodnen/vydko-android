@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -105,43 +106,54 @@ private fun AppRoot() {
         vm.toasts.collect { launch { toast.show(it) } }
     }
 
-    val slideSpring = spring<IntOffset>(
-        dampingRatio = Spring.DampingRatioLowBouncy,
-        stiffness = Spring.StiffnessMediumLow
-    )
-    val scaleSpring = spring<Float>(
-        dampingRatio = Spring.DampingRatioMediumBouncy,
+    val iosSlideSpring = spring<IntOffset>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMediumLow
     )
 
-    Box(Modifier.fillMaxSize().background(c.scene)) {
+    val iosFadeSpec = tween<Float>(
+        durationMillis = 320,
+        easing = FastOutSlowInEasing
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.scene)
+    ) {
         NavHost(
-            nav,
+            navController = nav,
             startDestination = Routes.MAIN,
-            // Новий екран виїжджає справа
             enterTransition = {
-                slideInHorizontally(slideSpring) { it } +
-                        scaleIn(scaleSpring, initialScale = 1f)
+                slideInHorizontally(
+                    animationSpec = iosSlideSpring,
+                    initialOffsetX = { fullWidth -> fullWidth }
+                )
             },
-            // Поточний екран трохи відсувається вліво й зменшується
             exitTransition = {
-                slideOutHorizontally(tween(300)) { -it / 4 } +
-                        scaleOut(tween(300), targetScale = 1f) +
-                        fadeOut(tween(300))
+                slideOutHorizontally(
+                    animationSpec = iosSlideSpring,
+                    targetOffsetX = { fullWidth -> -fullWidth / 3 }
+                ) + fadeOut(animationSpec = iosFadeSpec, targetAlpha = 0.85f)
             },
-            // Повернення: попередній екран повертається з лівого боку
             popEnterTransition = {
-                slideInHorizontally(slideSpring) { -it / 4 } +
-                        scaleIn(scaleSpring, initialScale = 1f) +
-                        fadeIn(tween(300))
+                slideInHorizontally(
+                    animationSpec = iosSlideSpring,
+                    initialOffsetX = { fullWidth -> -fullWidth / 3 }
+                ) + fadeIn(animationSpec = iosFadeSpec, initialAlpha = 0.85f)
             },
-            // Закриваємий екран виїжджає вправо
             popExitTransition = {
-                slideOutHorizontally(tween(300)) { it } +
-                        scaleOut(tween(300), targetScale = 1f)
+                slideOutHorizontally(
+                    animationSpec = iosSlideSpring,
+                    targetOffsetX = { fullWidth -> fullWidth }
+                )
             }
         ) {
-            composable(Routes.MAIN) { MainScreen(vm, onOpenSettings = { nav.navigate(Routes.SETTINGS) }) }
+            composable(Routes.MAIN) {
+                MainScreen(
+                    vm,
+                    onOpenSettings = { nav.navigate(Routes.SETTINGS) })
+            }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     vm,
@@ -153,23 +165,51 @@ private fun AppRoot() {
                     onBugReport = { nav.navigate(Routes.BUG) }
                 )
             }
-            composable(Routes.NOTIFICATIONS) { NotificationSettingsScreen(vm, onBack = { nav.popBackStack() }, onClose = {nav.navigate(Routes.MAIN)})  }
-            composable(Routes.ABOUT) {
-                AboutScreen(vm, onBack = { nav.popBackStack() }, onClose = { nav.navigate(Routes.MAIN) } ,onPermissions = { nav.navigate(Routes.PERMISSIONS) })
+            composable(Routes.NOTIFICATIONS) {
+                NotificationSettingsScreen(
+                    vm,
+                    onBack = { nav.popBackStack() },
+                    onClose = { nav.navigate(Routes.MAIN) })
             }
-            composable(Routes.PERMISSIONS) { PermissionsScreen (onBack = { nav.popBackStack() }, onClose = { nav.navigate(Routes.MAIN) }) }
+            composable(Routes.ABOUT) {
+                AboutScreen(
+                    vm,
+                    onBack = { nav.popBackStack() },
+                    onClose = { nav.navigate(Routes.MAIN) },
+                    onPermissions = { nav.navigate(Routes.PERMISSIONS) })
+            }
+            composable(Routes.PERMISSIONS) {
+                PermissionsScreen(
+                    onBack = { nav.popBackStack() },
+                    onClose = { nav.navigate(Routes.MAIN) })
+            }
             composable(Routes.SUPPORT) {
-                SupportScreen(onBack = { nav.popBackStack() }, onClose = {nav.navigate(Routes.MAIN)}, onCrypto = { nav.navigate(Routes.crypto(it)) })
+                SupportScreen(
+                    onBack = { nav.popBackStack() },
+                    onClose = { nav.navigate(Routes.MAIN) },
+                    onCrypto = { nav.navigate(Routes.crypto(it)) })
             }
             composable(Routes.CRYPTO) { entry ->
-                CryptoScreen(entry.arguments?.getString("key").orEmpty(), vm, onBack = { nav.popBackStack() }, onClose = {nav.navigate(Routes.MAIN)})
+                CryptoScreen(
+                    entry.arguments?.getString("key").orEmpty(),
+                    vm,
+                    onBack = { nav.popBackStack() },
+                    onClose = { nav.navigate(Routes.MAIN) })
             }
-            composable(Routes.BUG) { BugReportScreen(vm, onBack = { nav.popBackStack() }, onClose = {nav.navigate(Routes.MAIN)})  }
+            composable(Routes.BUG) {
+                BugReportScreen(
+                    vm,
+                    onBack = { nav.popBackStack() },
+                    onClose = { nav.navigate(Routes.MAIN) })
+            }
         }
 
         ToastHost(
             toast,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp)
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 88.dp)
         )
     }
 }

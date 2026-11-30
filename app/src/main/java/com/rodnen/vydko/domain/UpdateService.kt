@@ -39,6 +39,8 @@ class UpdateService(
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
     }.getOrNull() ?: "0.0.0"
 
+    val prefixes = listOf("debug", "alpha", "beta", "pre")
+
     suspend fun check(): UpdateResult {
         val url = "https://api.github.com/repos/${Constants.OWNER}/${Constants.REPO}/releases/latest"
         val text = try {

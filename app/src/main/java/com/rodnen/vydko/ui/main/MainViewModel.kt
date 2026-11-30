@@ -103,6 +103,9 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     private var loadJob: Job? = null
 
     init {
+        c.scheduleService.onNetworkAvailable = {
+            if (ready) loadData(showLoading = false)
+        }
         viewModelScope.launch {
             cache.ensureLoaded()
             select.reload()

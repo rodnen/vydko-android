@@ -29,7 +29,7 @@ class AppContainer(val app: Application) {
     val tableCache = TableCache()
     val notificationScheduler = NotificationScheduler(app, settings, uiPrefs)
     val offlineStore = OfflineStore(app)
-    val scheduleService = ScheduleService(yasnoApi, addressService, tableCache, notificationScheduler, offlineStore)
+    val scheduleService = ScheduleService(app, yasnoApi, addressService, tableCache, notificationScheduler, offlineStore)
     val updateService = UpdateService(app, settings, uiPrefs)
     val updateInstaller = UpdateInstaller(app)
     val bugReporter = BugReporter(app)

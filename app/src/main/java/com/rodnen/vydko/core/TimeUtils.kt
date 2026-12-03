@@ -1,5 +1,6 @@
 package com.rodnen.vydko.core
 
+import com.rodnen.vydko.config.BuildType
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -27,7 +28,9 @@ object TimeUtils {
         val v = value.trim()
         return runCatching { OffsetDateTime.parse(v).toInstant().toEpochMilli() }.getOrNull()
             ?: runCatching { Instant.parse(v).toEpochMilli() }.getOrNull()
-            ?: runCatching { LocalDateTime.parse(v).atZone(zone).toInstant().toEpochMilli() }.getOrNull()
+            ?: runCatching {
+                LocalDateTime.parse(v).atZone(zone).toInstant().toEpochMilli()
+            }.getOrNull()
     }
 
     private val DTEK_DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm")
@@ -38,14 +41,19 @@ object TimeUtils {
         if (value.isNullOrBlank()) return null
         val v = value.trim()
         if (Regex("^\\d{4}-\\d{2}-\\d{2}T").containsMatchIn(v)) return parseIso(v)
-        return runCatching { LocalDateTime.parse(v, DTEK_DATE_TIME).atZone(zone).toInstant().toEpochMilli() }
+        return runCatching {
+            LocalDateTime.parse(v, DTEK_DATE_TIME).atZone(zone).toInstant().toEpochMilli()
+        }
             .getOrNull()
     }
 
     /** "HH:MM DD.MM.YYYY" -> мілісекунди. */
     fun parseTimeDate(value: String?): Long? {
         if (value.isNullOrBlank()) return null
-        return runCatching { LocalDateTime.parse(value.trim(), DTEK_TIME_DATE).atZone(zone).toInstant().toEpochMilli() }
+        return runCatching {
+            LocalDateTime.parse(value.trim(), DTEK_TIME_DATE).atZone(zone).toInstant()
+                .toEpochMilli()
+        }
             .getOrNull()
     }
 
@@ -55,7 +63,8 @@ object TimeUtils {
     fun dayOfMonth(millis: Long): Int = Instant.ofEpochMilli(millis).atZone(zone).dayOfMonth
 
     fun startOfDay(millis: Long): Long =
-        Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+        Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
+            .toEpochMilli()
 
     fun minuteOfDay(millis: Long = System.currentTimeMillis()): Int {
         val t = Instant.ofEpochMilli(millis).atZone(zone)
@@ -63,10 +72,17 @@ object TimeUtils {
     }
 
     /** Порівняння версій: -1 (a < b), 0, 1 або null, якщо порівняти неможливо. */
-    fun semverCompare(a: String?, b: String?): Int? {
+    fun semverCompare(a: String?, b: String?, buildType: BuildType): Int? {
+        if (buildType != BuildType.PRODUCTION) return buildType.code
         if (a.isNullOrBlank() || b.isNullOrBlank()) return null
         if (a == b) return 0
-        fun parts(v: String) = v.replace(Regex("^[^0-9]*"), "").split('.').map { it.toIntOrNull() ?: 0 }
+        fun parts(version: String) =
+            version
+                .substringBefore("-")
+                .replace(Regex("^[^0-9]*"), "")
+                .split(".")
+                .map { it.toIntOrNull() ?: 0 }
+
         val pa = parts(a)
         val pb = parts(b)
         for (i in 0 until 3) {

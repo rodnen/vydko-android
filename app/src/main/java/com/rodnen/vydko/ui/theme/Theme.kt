@@ -45,6 +45,9 @@ class VydkoColors(
 
     val onAccent: Color,
     val bottomBarBg: Color,
+
+    val purple: Color,
+    val blue: Color
 )
 
 private val DarkColors = VydkoColors(
@@ -83,7 +86,10 @@ private val DarkColors = VydkoColors(
     statusBgDanger = Color(0x1ADE4A4A),
 
     onAccent = Color(0xFFF1F1F1),
-    bottomBarBg = Color(0x341C1C1C)
+    bottomBarBg = Color(0x341C1C1C),
+
+    purple = Color(0xFFA78BFA),
+    blue = Color(0xFF3B9EFF)
 )
 
 private val LightColors = VydkoColors(
@@ -122,7 +128,10 @@ private val LightColors = VydkoColors(
     statusBgDanger = Color(0x1AB93B3B),
 
     onAccent = Color(0xFFF1F1F1),
-    bottomBarBg = Color(0x32F1F1F1)
+    bottomBarBg = Color(0x32F1F1F1),
+
+    purple = Color(0xFF7C4AFF),
+    blue = Color(0xFF156AC2)
 )
 
 val LocalVydko = staticCompositionLocalOf { DarkColors }

@@ -23,14 +23,17 @@ class AppContainer(val app: Application) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = SettingsStore(app)
     val uiPrefs = UiPrefs(app)
-    val appCache = AppCache(settings, appScope)
+    val appVersion: String = runCatching {
+        app.packageManager.getPackageInfo(app.packageName, 0).versionName
+    }.getOrNull() ?: "0.0.0"
+    val appCache = AppCache(settings, appScope, appVersion)
     val yasnoApi = YasnoApi()
     val addressService = AddressService(app, yasnoApi)
     val tableCache = TableCache()
     val notificationScheduler = NotificationScheduler(app, settings, uiPrefs)
     val offlineStore = OfflineStore(app)
     val scheduleService = ScheduleService(app, yasnoApi, addressService, tableCache, notificationScheduler, offlineStore)
-    val updateService = UpdateService(app, settings, uiPrefs)
+    val updateService = UpdateService(app, settings, uiPrefs, appCache)
     val updateInstaller = UpdateInstaller(app)
     val bugReporter = BugReporter(app)
 }

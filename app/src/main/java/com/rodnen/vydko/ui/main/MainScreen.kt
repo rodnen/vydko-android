@@ -56,6 +56,7 @@ import com.rodnen.vydko.config.Constants
 import com.rodnen.vydko.config.DayType
 import com.rodnen.vydko.config.DsoOption
 import com.rodnen.vydko.config.SelectorSheet
+import com.rodnen.vydko.config.SelectorType
 import com.rodnen.vydko.core.Formatters
 import com.rodnen.vydko.core.TimeUtils
 import com.rodnen.vydko.core.UiText
@@ -321,6 +322,7 @@ private fun SelectorsRow(state: MainScreenState, actions: MainScreenActions) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         SelectBox(
+            type = SelectorType.QUEUE,
             label = stringResource(R.string.queue),
             value = if (sel.group == Constants.DEFAULT_QUEUE) "" else sel.group,
             enabled = sel.dsoId != Constants.NONE,
@@ -328,6 +330,7 @@ private fun SelectorsRow(state: MainScreenState, actions: MainScreenActions) {
             onClick = { sheet = SelectorSheet.QUEUE },
         )
         SelectBox(
+            type = SelectorType.DSO,
             label = stringResource(R.string.dso),
             value = if (sel.dsoId == Constants.NONE) "" else stringResource(sel.dso.labelRes),
             enabled = true,
@@ -361,6 +364,7 @@ private fun SelectorsRow(state: MainScreenState, actions: MainScreenActions) {
 
 @Composable
 private fun SelectBox(
+    type: SelectorType,
     label: String,
     value: String,
     enabled: Boolean,
@@ -382,7 +386,12 @@ private fun SelectBox(
                 fontSize = 12.sp
             )
             Text(
-                value.ifEmpty { "—" },
+                value.ifEmpty {
+                    when (type) {
+                        SelectorType.QUEUE -> stringResource(R.string.all)
+                        SelectorType.DSO -> stringResource(R.string.dso_not_selected)
+                    }
+                },
                 color = c.text,
                 fontSize = 17.sp,
                 maxLines = 1,
@@ -799,8 +808,8 @@ private fun UpdateBannerPreview() = VydkoPreview { UpdateBannerRow(UpdateBanner(
 @Composable
 private fun SelectBoxPreview() = VydkoPreview {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SelectBox("Черга", "4.2", enabled = true, modifier = Modifier.weight(1f)) {}
-        SelectBox("ОСР", "", enabled = true, modifier = Modifier.weight(1f)) {}
+        SelectBox(SelectorType.QUEUE,"Черга", "4.2", enabled = true, modifier = Modifier.weight(1f)) {}
+        SelectBox(SelectorType.DSO, "ОСР", "", enabled = true, modifier = Modifier.weight(1f)) {}
     }
 }
 

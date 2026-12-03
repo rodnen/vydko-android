@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodnen.vydko.R
 import com.rodnen.vydko.config.Constants
+import com.rodnen.vydko.config.VersionMessageType
 import com.rodnen.vydko.core.Formatters
 import com.rodnen.vydko.domain.UpdateResult
 import com.rodnen.vydko.ui.common.GlassCard
@@ -45,6 +47,7 @@ import com.rodnen.vydko.ui.main.MainViewModel
 import com.rodnen.vydko.ui.main.UpdateInstallSection
 import com.rodnen.vydko.ui.main.VersionState
 import com.rodnen.vydko.ui.preview.ScreenPreviews
+import com.rodnen.vydko.ui.preview.ThemePreviews
 import com.rodnen.vydko.ui.preview.VydkoPreview
 import com.rodnen.vydko.ui.theme.AppIcon
 import com.rodnen.vydko.ui.theme.Vydko
@@ -53,7 +56,7 @@ import kotlin.math.ceil
 
 data class VersionText(
     val text: String,
-    val type: Int
+    val type: VersionMessageType
 )
 
 internal fun openUrl(ctx: android.content.Context, url: String) {
@@ -82,6 +85,7 @@ fun AboutScreen(
         appVersion = vm.appVersion,
         cacheBytes = vm.cacheBytes,
         versionState = vm.versionState,
+        cachedVersionState = vm.cache.updateCheck?.let { VersionState.Done(it) } ?: VersionState.Idle,
         installState = vm.install,
         bannerUrl = vm.update?.url,
 
@@ -113,7 +117,8 @@ private fun AboutScreenContent(
 
     onBack: () -> Unit,
     onClose: () -> Unit,
-    onPermissions: () -> Unit
+    onPermissions: () -> Unit,
+    cachedVersionState: VersionState = VersionState.Idle
 ) {
     val c = Vydko.colors
     val ctx = LocalContext.current
@@ -246,53 +251,6 @@ private fun AboutScreenContent(
         val done = (state as? VersionState.Done)?.result as? UpdateResult.Success
         val updateAvailable = done?.cmp == -1
 
-        val text: VersionText? = when (state) {
-            VersionState.Idle -> null
-
-            VersionState.Checking -> VersionText(
-                stringResource(R.string.loading),
-                0
-            )
-
-            is VersionState.Done -> when (val r = state.result) {
-                is UpdateResult.Success -> when (r.cmp) {
-                    -1 -> VersionText(
-                        stringResource(R.string.version_state_available, r.latestVer), 1
-                    )
-                    0 -> VersionText(
-                        stringResource(R.string.version_state_current), 2
-                    )
-                    1 -> VersionText(
-                        stringResource(R.string.version_state_newer), 3
-                    )
-                    else -> VersionText(
-                        stringResource(R.string.version_state_unknown), 4
-                    )
-                }
-
-                is UpdateResult.RateLimited -> {
-                    val min = maxOf(
-                        1,
-                        ceil(
-                            (r.resetAt - System.currentTimeMillis()) / 60000.0
-                        ).toInt()
-                    )
-
-                    VersionText(
-                        stringResource(R.string.version_rate_limit, min.toString()),
-                        5
-                    )
-                }
-
-                is UpdateResult.Failure -> VersionText(
-                    stringResource(
-                        R.string.version_check_error_reason,
-                        r.message.asString()
-                    ),
-                    6
-                )
-            }
-        }
         GlassCard {
             Column(
                 Modifier.fillMaxWidth(),
@@ -328,42 +286,8 @@ private fun AboutScreenContent(
                 }
 
                 // Інформація про перевірку
-                text?.let {
-                    val color = when (it.type) {
-                        1 -> c.toastInfo
-                        2, 3 -> c.toastOk
-                        5, 6 -> c.toastDanger
-                        else -> c.toastWarn
-                    }
-
-                    val icon = when (it.type) {
-                        1 -> R.drawable.ic_info
-                        2, 3 -> R.drawable.ic_check
-                        5, 6 -> R.drawable.ic_error
-                        else -> R.drawable.ic_warning
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppIcon(
-                            icon,
-                            tint = color,
-                            size = 16.dp
-                        )
-
-                        Spacer(Modifier.width(8.dp))
-
-                        Text(
-                            text = it.text,
-                            color = color,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Start
-                        )
-                    }
-                }
+                val cachedUpdateState = cachedVersionState
+                VersionStatusRow(if (state is VersionState.Idle) cachedUpdateState else state)
 
                 // Встановлення оновлення
                 if (updateAvailable) {
@@ -625,4 +549,160 @@ private fun AboutScreenUpdateAvailablePreview() = PreviewAbout(
 @Composable
 private fun PermissionsScreenPreview() = VydkoPreview(fillScreen = true) {
     PermissionsScreen(onBack = {}, onClose = {})
+}
+
+@ThemePreviews
+@Composable
+private fun VersionStatusPreview() = VydkoPreview {
+    GlassCard {
+        VersionStatusRow(
+            VersionText(
+                stringResource(R.string.version_state_available, "1.2.0"),
+                type = VersionMessageType.UPDATE_AVAILABLE
+            )
+        )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun VersionStatusAllStatesPreview() = VydkoPreview {
+    GlassCard {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            VersionStatusRow(VersionText(stringResource(R.string.loading), VersionMessageType.LOADING))
+            VersionStatusRow(VersionText(stringResource(R.string.version_state_available, "1.2.0"), VersionMessageType.UPDATE_AVAILABLE))
+            VersionStatusRow(VersionText(stringResource(R.string.version_state_current), VersionMessageType.CURRENT))
+            VersionStatusRow(VersionText(stringResource(R.string.version_state_newer), VersionMessageType.NEWER))
+            VersionStatusRow(VersionText("Debug build", VersionMessageType.DEBUG))
+            VersionStatusRow(VersionText("Alpha build", VersionMessageType.ALPHA))
+            VersionStatusRow(VersionText("Beta build", VersionMessageType.BETA))
+            VersionStatusRow(VersionText("Pre-release build", VersionMessageType.PRE_RELEASE))
+            VersionStatusRow(VersionText(stringResource(R.string.version_rate_limit, "15"), VersionMessageType.ERROR))
+            VersionStatusRow(VersionText(stringResource(R.string.version_check_error_reason, "Network error"), VersionMessageType.ERROR))
+        }
+    }
+}
+
+@Composable
+private fun resolveVersionText(state: VersionState): VersionText? = when (state) {
+    VersionState.Idle -> null
+
+    VersionState.Checking -> VersionText(
+        stringResource(R.string.loading),
+        VersionMessageType.LOADING
+    )
+
+    is VersionState.Done -> when (val r = state.result) {
+        is UpdateResult.Success -> when (r.cmp) {
+            -1 -> VersionText(
+                stringResource(R.string.version_state_available, r.latestVer),
+                VersionMessageType.UPDATE_AVAILABLE
+            )
+            0 -> VersionText(
+                stringResource(R.string.version_state_current),
+                VersionMessageType.CURRENT
+            )
+            1 -> VersionText(
+                stringResource(R.string.version_state_newer),
+                VersionMessageType.NEWER
+            )
+            2 -> VersionText("Debug build", VersionMessageType.DEBUG)
+            3 -> VersionText("Alpha build", VersionMessageType.ALPHA)
+            4 -> VersionText("Beta build", VersionMessageType.BETA)
+            5 -> VersionText("Pre-release build", VersionMessageType.PRE_RELEASE)
+            else -> VersionText(
+                stringResource(R.string.version_state_unknown),
+                VersionMessageType.UNKNOWN
+            )
+        }
+
+        is UpdateResult.RateLimited -> {
+            val min = maxOf(
+                1,
+                ceil((r.resetAt - System.currentTimeMillis()) / 60000.0).toInt()
+            )
+
+            VersionText(
+                stringResource(R.string.version_rate_limit, min.toString()),
+                VersionMessageType.RATE_LIMITED
+            )
+        }
+
+        is UpdateResult.Failure -> VersionText(
+            stringResource(
+                R.string.version_check_error_reason,
+                r.message.asString()
+            ),
+            VersionMessageType.ERROR
+        )
+    }
+}
+
+@Composable
+internal fun VersionStatusRow(
+    versionText: VersionText,
+    modifier: Modifier = Modifier
+) {
+    val c = Vydko.colors
+    val color = when (versionText.type) {
+        VersionMessageType.LOADING -> c.toastInfo
+        VersionMessageType.UPDATE_AVAILABLE -> c.toastInfo
+        VersionMessageType.CURRENT,
+        VersionMessageType.NEWER -> c.toastOk
+        VersionMessageType.DEBUG -> c.textSecondary
+        VersionMessageType.ALPHA -> c.purple
+        VersionMessageType.BETA -> c.blue
+        VersionMessageType.PRE_RELEASE -> c.accentText
+        VersionMessageType.UNKNOWN,
+        VersionMessageType.RATE_LIMITED -> c.toastWarn
+        VersionMessageType.ERROR -> c.toastDanger
+    }
+
+
+    val icon = when (versionText.type) {
+        VersionMessageType.LOADING -> R.drawable.ic_refresh
+        VersionMessageType.UPDATE_AVAILABLE -> R.drawable.ic_info
+        VersionMessageType.CURRENT,
+        VersionMessageType.NEWER -> R.drawable.ic_check
+        VersionMessageType.DEBUG -> R.drawable.ic_bug
+        VersionMessageType.ALPHA -> R.drawable.ic_potion_1
+        VersionMessageType.BETA -> R.drawable.ic_potion_2
+        VersionMessageType.PRE_RELEASE -> R.drawable.ic_rocket
+        VersionMessageType.UNKNOWN,
+        VersionMessageType.RATE_LIMITED -> R.drawable.ic_warning
+        VersionMessageType.ERROR -> R.drawable.ic_error
+    }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon(
+            icon,
+            tint = color,
+            size = 16.dp
+        )
+
+        Spacer(Modifier.width(8.dp))
+
+        Text(
+            text = versionText.text,
+            color = color,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Start
+        )
+    }
+}
+
+@Composable
+internal fun VersionStatusRow(
+    state: VersionState,
+    modifier: Modifier = Modifier
+) {
+    val text = resolveVersionText(state) ?: return
+    VersionStatusRow(versionText = text, modifier = modifier)
 }

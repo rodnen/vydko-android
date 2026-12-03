@@ -22,6 +22,40 @@ enum class DayType(val id: String) {
 
 enum class SelectorSheet { NONE, QUEUE, DSO, PROVIDER, THEME, LANGUAGE }
 
+enum class SelectorType { QUEUE, DSO }
+
+enum class BuildType(val code: Int) {
+    PRODUCTION(0),
+    DEBUG(2),
+    ALPHA(3),
+    BETA(4),
+    PRE(5);
+
+    companion object {
+        fun fromVersion(version: String): BuildType = when {
+            version.endsWith("-debug") -> DEBUG
+            version.endsWith("-alpha") -> ALPHA
+            version.endsWith("-beta") -> BETA
+            version.endsWith("-pre") -> PRE
+            else -> PRODUCTION
+        }
+    }
+}
+
+enum class VersionMessageType {
+    LOADING,
+    UPDATE_AVAILABLE,
+    CURRENT,
+    NEWER,
+    DEBUG,
+    ALPHA,
+    BETA,
+    PRE_RELEASE,
+    UNKNOWN,
+    RATE_LIMITED,
+    ERROR
+}
+
 /** Варіант вибору ОСР (оператора системи розподілу). */
 data class DsoOption(val region: String, val value: String, @StringRes val labelRes: Int)
 
@@ -93,12 +127,28 @@ object Constants {
     const val DONATE_URL = "https://donatello.to/$OWNER"
     const val GITHUB_URL = "https://github.com/$OWNER/$REPO"
 
-    data class Crypto(val address: String, @androidx.annotation.DrawableRes val qr: Int, @StringRes val title: Int)
+    data class Crypto(
+        val address: String,
+        @androidx.annotation.DrawableRes val qr: Int,
+        @StringRes val title: Int
+    )
 
     val CRYPTO: Map<String, Crypto> = mapOf(
-        "btc" to Crypto("159QjydMa73R9qqceoN8hmHWjYNAKjeZ6y", R.drawable.ic_btc_qrcode, R.string.dialog_crypto_title_btc),
-        "eth" to Crypto("0xdc6d0754de7d3a02a14ab3ca7f7b5a85db45dbec", R.drawable.ic_eth_qrcode, R.string.dialog_crypto_title_eth),
-        "usdt" to Crypto("TK59BTuZUJQiNJ4iQDPFSEx4na3vYqnxE2", R.drawable.ic_usdt_qrcode, R.string.dialog_crypto_title_usdt)
+        "btc" to Crypto(
+            "159QjydMa73R9qqceoN8hmHWjYNAKjeZ6y",
+            R.drawable.ic_btc_qrcode,
+            R.string.dialog_crypto_title_btc
+        ),
+        "eth" to Crypto(
+            "0xdc6d0754de7d3a02a14ab3ca7f7b5a85db45dbec",
+            R.drawable.ic_eth_qrcode,
+            R.string.dialog_crypto_title_eth
+        ),
+        "usdt" to Crypto(
+            "TK59BTuZUJQiNJ4iQDPFSEx4na3vYqnxE2",
+            R.drawable.ic_usdt_qrcode,
+            R.string.dialog_crypto_title_usdt
+        )
     )
 
     // Звіт про помилку (Google Forms, як у розширенні)

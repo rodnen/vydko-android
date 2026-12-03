@@ -62,7 +62,7 @@ sealed interface InstallState {
 }
 
 class MainViewModel(private val c: AppContainer) : ViewModel() {
-    private val cache = c.appCache
+    val cache = c.appCache
     val select = SelectManager(cache)
 
     var ready by mutableStateOf(false); private set

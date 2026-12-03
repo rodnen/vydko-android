@@ -1,8 +1,14 @@
 package com.rodnen.vydko.data.local
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.rodnen.vydko.config.BuildType
 import com.rodnen.vydko.config.Constants
 import com.rodnen.vydko.config.Provider
+import com.rodnen.vydko.core.TimeUtils
 import com.rodnen.vydko.domain.AddressItem
+import com.rodnen.vydko.domain.UpdateResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -60,13 +66,20 @@ class CacheRoot(
  * плюс кеш списку будинків і стану електропостачання. Живе в пам'яті, запис — з debounce 300 мс.
  * Викликати з головного потоку (scope має бути Main).
  */
-class AppCache(private val settings: SettingsStore, private val scope: CoroutineScope) {
+class AppCache(
+    private val settings: SettingsStore,
+    private val scope: CoroutineScope,
+    private val currentVersion: String = "0.0.0"
+) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private var root = CacheRoot()
     private var saveJob: Job? = null
     private var loaded = false
 
     var activeProvider: Provider = Provider.YASNO
+        private set
+
+    var updateCheck by mutableStateOf<UpdateResult?>(null)
         private set
 
     suspend fun ensureLoaded() {
@@ -79,7 +92,31 @@ class AppCache(private val settings: SettingsStore, private val scope: Coroutine
         root = settings.appCache()
             ?.let { runCatching { json.decodeFromString<CacheRoot>(it) }.getOrNull() }
             ?: CacheRoot()
+        loadUpdateCheck()
         loaded = true
+    }
+
+    suspend fun loadUpdateCheck() {
+        val meta = settings.updateMeta()
+        updateCheck = when {
+            meta.rateLimitUntil > System.currentTimeMillis() ->
+                UpdateResult.RateLimited(meta.rateLimitUntil)
+
+            meta.lastCheck > 0L && meta.latestVer != null -> {
+                val buildType = BuildType.fromVersion(currentVersion)
+                val actual = TimeUtils.semverCompare(currentVersion, meta.latestVer, buildType)
+                UpdateResult.Success(actual, meta.latestVer, meta.pendingUrl)
+            }
+
+            else -> null
+        }
+    }
+
+    @JvmName("setUpdateCheckResult")
+    fun setUpdateCheck(result: UpdateResult) {
+        if (result is UpdateResult.Success || result is UpdateResult.RateLimited) {
+            updateCheck = result
+        }
     }
 
     private fun scheduleSave() {

@@ -11,10 +11,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.rodnen.vydko.R
+import com.rodnen.vydko.config.BuildType
 import com.rodnen.vydko.config.Constants
 import com.rodnen.vydko.core.ApiException
 import com.rodnen.vydko.core.TimeUtils
 import com.rodnen.vydko.core.UiText
+import com.rodnen.vydko.data.local.AppCache
 import com.rodnen.vydko.data.local.SettingsStore
 import com.rodnen.vydko.data.local.UiPrefs
 import com.rodnen.vydko.data.remote.Http
@@ -33,19 +35,21 @@ sealed interface UpdateResult {
 class UpdateService(
     private val context: Context,
     private val settings: SettingsStore,
-    private val uiPrefs: UiPrefs
+    private val uiPrefs: UiPrefs,
+    private val cache: AppCache
 ) {
     val currentVersion: String = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
     }.getOrNull() ?: "0.0.0"
 
-    val prefixes = listOf("debug", "alpha", "beta", "pre")
-
+    val buildType = BuildType.fromVersion(currentVersion)
     suspend fun check(): UpdateResult {
-        val url = "https://api.github.com/repos/${Constants.OWNER}/${Constants.REPO}/releases/latest"
+        val url =
+            "https://api.github.com/repos/${Constants.OWNER}/${Constants.REPO}/releases/latest"
         val text = try {
             Http.execute(
-                Request.Builder().url(url).header("Accept", "application/vnd.github+json").build(), url
+                Request.Builder().url(url).header("Accept", "application/vnd.github+json").build(),
+                url
             ) { r ->
                 if (r.code == 429 || (r.code == 403 && r.header("x-ratelimit-remaining") == "0")) {
                     val reset = r.header("x-ratelimit-reset")?.toLongOrNull()?.times(1000)
@@ -64,7 +68,7 @@ class UpdateService(
         val tag = obj["tag_name"].primitiveContent()
             ?: return UpdateResult.Failure(UiText.res(R.string.update_github_no_releases))
         val html = obj["html_url"].primitiveContent()
-        val cmp = TimeUtils.semverCompare(currentVersion, tag)
+        val cmp = TimeUtils.semverCompare(currentVersion, tag, buildType)
         if (cmp == -1) {
             notifyUpdate(tag, html)
         }
@@ -75,7 +79,10 @@ class UpdateService(
 
     private fun notifyUpdate(version: String, url: String?) {
         val granted = Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
         if (!granted || url == null) return
         val ctx = uiPrefs.localized(context)
         val pi = PendingIntent.getActivity(
@@ -89,7 +96,10 @@ class UpdateService(
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
-        try { NotificationManagerCompat.from(context).notify(NotificationScheduler.UPDATE_NOTIF_ID, n) } catch (ignored: SecurityException) {}
+        try {
+            NotificationManagerCompat.from(context).notify(NotificationScheduler.UPDATE_NOTIF_ID, n)
+        } catch (ignored: SecurityException) {
+        }
     }
 
     /** Результат перевірки з урахуванням cooldown і збереженням стану. */
@@ -100,13 +110,20 @@ class UpdateService(
 
         val result = check()
         when (result) {
-            is UpdateResult.RateLimited -> settings.saveUpdateMeta { it.copy(rateLimitUntil = result.resetAt) }
-            is UpdateResult.Success -> settings.saveUpdateMeta {
-                it.copy(
-                    state = result.cmp, lastCheck = System.currentTimeMillis(),
-                    latestVer = result.latestVer, pendingUrl = result.url, rateLimitUntil = 0
-                )
+            is UpdateResult.RateLimited -> {
+                settings.saveUpdateMeta { it.copy(rateLimitUntil = result.resetAt) }
+                cache.setUpdateCheck(result)
             }
+            is UpdateResult.Success -> {
+                settings.saveUpdateMeta {
+                    it.copy(
+                        state = result.cmp, lastCheck = System.currentTimeMillis(),
+                        latestVer = result.latestVer, pendingUrl = result.url, rateLimitUntil = 0
+                    )
+                }
+                cache.setUpdateCheck(result)
+            }
+
             is UpdateResult.Failure -> Unit
         }
         return result
@@ -115,9 +132,13 @@ class UpdateService(
     /** Автоперевірка раз на 6 годин; повертає (версія, url), якщо є оновлення. */
     suspend fun autoCheck(): Pair<String, String?>? {
         val meta = settings.updateMeta()
-        val actual = TimeUtils.semverCompare(currentVersion, meta.latestVer)
+        val actual = TimeUtils.semverCompare(currentVersion, meta.latestVer, buildType)
         val fresh = System.currentTimeMillis() - meta.lastCheck < Constants.CHECK_INTERVAL_MS
-        if (meta.rateLimitUntil > System.currentTimeMillis()) return cached(actual, meta.latestVer, meta.pendingUrl)
+        if (meta.rateLimitUntil > System.currentTimeMillis()) return cached(
+            actual,
+            meta.latestVer,
+            meta.pendingUrl
+        )
         if (meta.lastCheck == 0L || !fresh) {
             val r = performCheck()
             return if (r is UpdateResult.Success && r.cmp == -1) r.latestVer to r.url else null

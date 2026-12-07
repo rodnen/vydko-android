@@ -132,7 +132,6 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
 
     val address = vm.address
     val showHouse = address.isDtek && address.visible && address.summary.isNotBlank()
-    android.util.Log.d("AddressDebug", "address summary = ${address.cityText}")
     val state = MainScreenState(
         selection = selection,
         queueOptions = queueOptions,

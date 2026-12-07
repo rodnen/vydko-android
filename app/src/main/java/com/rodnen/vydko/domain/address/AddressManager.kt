@@ -8,6 +8,7 @@ import com.rodnen.vydko.config.Provider
 import com.rodnen.vydko.core.ApiException
 import com.rodnen.vydko.core.UiText
 import com.rodnen.vydko.data.local.AppCache
+import com.rodnen.vydko.data.local.LocationCache
 import com.rodnen.vydko.data.local.SettingsStore
 import com.rodnen.vydko.data.remote.AddressService
 import com.rodnen.vydko.domain.AddressItem
@@ -86,32 +87,40 @@ class AddressManager(
         visible = true
         cityLocked = r.isKyiv
         if (r.isKyiv) { city = AddressItem(null, Constants.KYIV_CITY); cityText = Constants.KYIV_CITY }
+
+        val loc = cache.getLocation(r.provider, r.dsoId)
+        if (!r.isKyiv && loc.city != null) assign(AddressField.CITY, loc.city)
+        if (loc.street != null) assign(AddressField.STREET, loc.street)
+        if (loc.house != null) assign(AddressField.HOUSE, loc.house)
+        houseInfo = if (r.provider == Provider.DTEK) r.cachedHouseInfo() else null
+
         initJob = scope.launch {
             extended = settings.extended()
-            loadSaved(r)
+            loadSaved(r, loc)
         }
     }
 
     /** Відновлює збережену адресу. Якщо мережа недоступна — довіряємо кешу. */
-    private suspend fun loadSaved(r: AddressRepository) {
-        val loc = cache.getLocation(r.provider, r.dsoId)
+    private suspend fun loadSaved(r: AddressRepository, loc: LocationCache) {
         suspend fun valid(block: suspend () -> Boolean) =
             try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { true }
 
         if (!r.isKyiv) {
             val c = loc.city ?: return
-            if (!valid { r.isValidCity(c) }) return
-            assign(AddressField.CITY, c)
+            if (!valid { r.isValidCity(c) }) {
+                clear(AddressField.CITY)
+                return
+            }
         }
         val st = loc.street ?: return
-        if (!r.isKyiv && !valid { r.isValidStreet(city, st) }) return
-        assign(AddressField.STREET, st)
+        if (!r.isKyiv && !valid { r.isValidStreet(city, st) }) {
+            clear(AddressField.STREET)
+            return
+        }
         try { r.loadHouses(city, st) } catch (e: CancellationException) { throw e } catch (ignored: Exception) {}
 
-        val h = loc.house ?: return
-        assign(AddressField.HOUSE, h)
+        if (loc.house == null) return
         if (loc.group != null && loc.group != selectedGroup()) onGroupSelected(loc.group!!)
-        houseInfo = if (r.provider == Provider.DTEK) r.cachedHouseInfo() else null
         if (r.provider == Provider.DTEK && !cache.isHouseDataFresh(r.provider, r.dsoId)) refreshHouseInfo()
     }
 

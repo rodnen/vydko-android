@@ -33,10 +33,10 @@ enum class BuildType(val code: Int) {
 
     companion object {
         fun fromVersion(version: String): BuildType = when {
-            version.endsWith("-debug") -> DEBUG
-            version.endsWith("-alpha") -> ALPHA
-            version.endsWith("-beta") -> BETA
-            version.endsWith("-pre") -> PRE
+            version.endsWith("debug") -> DEBUG
+            version.endsWith("alpha") -> ALPHA
+            version.endsWith("beta") -> BETA
+            version.endsWith("pre") -> PRE
             else -> PRODUCTION
         }
     }

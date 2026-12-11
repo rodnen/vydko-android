@@ -2,10 +2,13 @@ package com.rodnen.vydko.ui.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,7 +47,7 @@ private const val MAX_STEPS = 1000
 
 /** Двокроковий звіт про помилку: 1) опис проблеми, 2) кроки для відтворення. */
 @Composable
-fun BugReportScreen(vm: MainViewModel, onBack: () -> Unit, onClose: () -> Unit) {
+fun  BugReportScreen(vm: MainViewModel, onBack: () -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var step by rememberSaveable { mutableIntStateOf(1) }
     var problem by rememberSaveable { mutableStateOf("") }
@@ -150,17 +154,19 @@ private fun BugReportContent(
             )
         }
     ) {
-        SectionTitle(stringResource(R.string.bug_step_counter, step, 2))
+        SectionTitle(stringResource(if (step == 1) R.string.dialog_bug_problem_title else R.string.dialog_bug_steps_title))
+
         GlassCard {
-            Text(
-                stringResource(if (step == 1) R.string.dialog_bug_problem_title else R.string.dialog_bug_steps_title),
-                color = c.text, fontSize = 16.sp
-            )
             OutlinedTextField(
                 value = value,
                 onValueChange = onValueChange,
                 placeholder = {
-                    Text(stringResource(if (step == 1) R.string.dialog_bug_problem_placeholder else R.string.dialog_bug_steps_placeholder))
+                    Text(
+                        stringResource(
+                            if (step == 1) R.string.dialog_bug_problem_placeholder
+                            else R.string.dialog_bug_steps_placeholder
+                        )
+                    )
                 },
                 shape = RoundedCornerShape(16.dp),
                 isError = errorRes != null,
@@ -168,15 +174,27 @@ private fun BugReportContent(
                 minLines = 5,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 160.dp)
+                    .heightIn(min = 160.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    disabledBorderColor = Color.Transparent,
+                    errorBorderColor = Color.Transparent
+                )
             )
 
             Box(Modifier
                 .fillMaxWidth()
             ) {
                 Text(
+                    stringResource(R.string.bug_step_counter, step, 2),
+                    color = c.textSecondary,
+                    fontSize = 13.sp
+                )
+
+                Text(
                     text = errorRes?.let { stringResource(it) } ?: "${value.length}/$max",
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = if (errorRes != null) c.statusBadgeDanger else c.textSecondary,
                     textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()

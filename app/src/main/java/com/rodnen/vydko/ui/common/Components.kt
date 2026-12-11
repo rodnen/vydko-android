@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -191,18 +192,22 @@ fun SubScreen(
 }
 
 @Composable
-fun SectionTitle(text: String) {
+fun SectionTitle(text: String, enabled: Boolean = true) {
     Text(
         text, color = Vydko.colors.textSecondary, fontSize = 14.sp,
-        modifier = Modifier.padding(start = 20.dp, top = 10.dp)
+        modifier = Modifier
+            .padding(start = 20.dp, top = 10.dp)
+            .alpha(if (enabled) 1f else 0.38f)
     )
 }
 
 @Composable
-fun SectionDescription(text: String) {
+fun SectionDescription(text: String, enabled: Boolean = true) {
     Text(
         text, color = Vydko.colors.textSecondary, fontSize = 12.sp,
-        modifier = Modifier.padding(start = 20.dp, top = 5.dp)
+        modifier = Modifier
+            .padding(start = 20.dp, top = 5.dp)
+            .alpha(if (enabled) 1f else 0.38f)
     )
 }
 
@@ -227,8 +232,7 @@ private fun SettingsRowContent(
     value: String?,
     danger: Boolean,
     showDot: Boolean,
-    showArrow: Boolean,
-    showChevron: Boolean,
+    trailing: RowTrailing,
     originalIconColor: Boolean,
     onClick: () -> Unit
 ) {
@@ -264,23 +268,9 @@ private fun SettingsRowContent(
                     .background(c.accent)
             )
         }
-        if (showArrow) {
-            AppIcon(
-                R.drawable.ic_arrow_next,
-                tint = c.textSecondary,
-                size = 16.dp,
-                modifier = Modifier.padding(start = 8.dp)
-            )
-        }
 
-        if (showChevron) {
-            AppIcon(
-                R.drawable.ic_chevron_up_down,
-                tint = c.textSecondary,
-                size = 16.dp,
-                modifier = Modifier.padding(start = 8.dp)
-            )
-        }
+        RowTrailingContent(trailing)
+
     }
 }
 
@@ -292,15 +282,14 @@ fun SettingsRow(
     value: String? = null,
     danger: Boolean = false,
     showDot: Boolean = false,
-    showArrow: Boolean = false,
-    showChevron: Boolean = false,
+    trailing: RowTrailing = RowTrailing.None,
     originalIconColor: Boolean = false,
     onClick: () -> Unit
 ) {
     SettingsRowContent(
         modifier = Modifier.glass(RoundedCornerShape(16.dp)), // скло є лише в окремому рядку
         icon = icon, title = title, value = value, danger = danger,
-        showDot = showDot, showArrow = showArrow, showChevron = showChevron,
+        showDot = showDot, trailing = trailing,
         originalIconColor = originalIconColor, onClick = onClick
     )
 }
@@ -313,17 +302,26 @@ fun GroupedSettingsRow(
     value: String? = null,
     danger: Boolean = false,
     showDot: Boolean = false,
-    showArrow: Boolean = false,
-    showChevron: Boolean = false,
+    trailing: RowTrailing,
     originalIconColor: Boolean = false,
     onClick: () -> Unit
 ) {
     SettingsRowContent(
         modifier = Modifier, // без .glass
         icon = icon, title = title, value = value, danger = danger,
-        showDot = showDot, showArrow = showArrow, showChevron = showChevron,
+        showDot = showDot, trailing = trailing,
         originalIconColor = originalIconColor, onClick = onClick
     )
+}
+
+/** Що показувати в кінці рядка. */
+sealed interface RowTrailing {
+    data object None : RowTrailing
+    data object Arrow : RowTrailing
+    data object Chevron : RowTrailing
+    data object External : RowTrailing
+    data class Icon(@DrawableRes val res: Int) : RowTrailing
+    data class Custom(val content: @Composable () -> Unit) : RowTrailing
 }
 
 /** Дані одного рядка групи (ті самі параметри, що й у SettingsRow). */
@@ -333,11 +331,33 @@ data class SettingsItem(
     val value: String? = null,
     val danger: Boolean = false,
     val showDot: Boolean = false,
-    val showArrow: Boolean = false,
-    val showChevron: Boolean = false,
+    val trailing: RowTrailing = RowTrailing.None,
     val originalIconColor: Boolean = false,
     val onClick: () -> Unit
 )
+
+@Composable
+private fun RowTrailingContent(trailing: RowTrailing) {
+    val c = Vydko.colors
+    when (trailing) {
+        RowTrailing.None -> Unit
+        RowTrailing.Arrow -> TrailingIcon(R.drawable.ic_arrow_next)
+        RowTrailing.Chevron -> TrailingIcon(R.drawable.ic_chevron_up_down)
+        RowTrailing.External -> TrailingIcon(R.drawable.ic_open_external)
+        is RowTrailing.Icon -> TrailingIcon(trailing.res)
+        is RowTrailing.Custom -> trailing.content()
+    }
+}
+
+@Composable
+private fun TrailingIcon(@DrawableRes res: Int) {
+    AppIcon(
+        res,
+        tint = Vydko.colors.textSecondary,
+        size = 16.dp,
+        modifier = Modifier.padding(start = 8.dp)
+    )
+}
 
 /** Згрупований блок: одна скляна капсула, між рядками горизонтальні роздільники. */
 @Composable
@@ -364,8 +384,7 @@ fun SettingsGroup(items: List<SettingsItem>, modifier: Modifier = Modifier) {
                 value = item.value,
                 danger = item.danger,
                 showDot = item.showDot,
-                showArrow = item.showArrow,
-                showChevron = item.showChevron,
+                trailing = item.trailing,
                 originalIconColor = item.originalIconColor,
                 onClick = item.onClick
             )
@@ -626,14 +645,14 @@ private fun SubScreenPreview() = VydkoPreview {
                         "Постачальник",
                         "Yasno",
                         onClick = {},
-                        showChevron = true
+                        trailing = RowTrailing.Chevron
                     ),
                     SettingsItem(
                         R.drawable.ic_globe,
                         "Мова",
                         "Українська",
                         onClick = {},
-                        showChevron = true
+                        trailing = RowTrailing.Chevron
                     ),
                 )
             )
@@ -643,7 +662,7 @@ private fun SubScreenPreview() = VydkoPreview {
                 R.drawable.ic_bug,
                 "Повідомити про помилку",
                 danger = true,
-                showArrow = true
+                trailing = RowTrailing.Arrow
             ) {}
             SectionDescription("Опишіть проблему")
         }
@@ -668,7 +687,7 @@ private fun GlassCardPreview() = VydkoPreview {
 private fun SettingsRowPreview() = VydkoPreview {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsRow(R.drawable.ic_globe, "Мова", "Українська") {}
-        SettingsRow(R.drawable.ic_info, "Про застосунок", showDot = true, showArrow = true) {}
+        SettingsRow(R.drawable.ic_info, "Про застосунок", showDot = true, trailing = RowTrailing.Arrow) {}
         SettingsRow(R.drawable.ic_bug, "Повідомити про помилку", danger = true) {}
     }
 }

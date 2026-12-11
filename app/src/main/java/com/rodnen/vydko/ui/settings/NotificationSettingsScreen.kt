@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -259,7 +260,10 @@ private fun NotificationSettingsContent(
             }
         }
 
-        SectionTitle(stringResource(R.string.dialog_timer_time_title))
+        SectionTitle(
+            stringResource(R.string.dialog_timer_time_title),
+            enabled
+        )
 
         GlassCard {
             NumberField(
@@ -278,7 +282,10 @@ private fun NotificationSettingsContent(
             )
         }
 
-        SectionDescription(stringResource(R.string.dialog_timer_time_description))
+        SectionDescription(
+            stringResource(R.string.dialog_timer_time_description),
+            enabled
+        )
 
 
         Box(
@@ -366,7 +373,8 @@ private fun NumberField(
             Text(
                 "${stringResource(R.string.dialog_timer_minutes)} $suffix",
                 color = c.textSecondary,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                modifier = Modifier.alpha(if (enabled) 1f else 0.38f)
             )
         },
         shape = RoundedCornerShape(16.dp),

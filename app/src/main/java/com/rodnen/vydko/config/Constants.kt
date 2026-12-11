@@ -130,24 +130,32 @@ object Constants {
     data class Crypto(
         val address: String,
         @androidx.annotation.DrawableRes val qr: Int,
-        @StringRes val title: Int
+        @androidx.annotation.DrawableRes val icon: Int,
+        @StringRes val title: Int,
+        @StringRes val titleShort: Int
     )
 
     val CRYPTO: Map<String, Crypto> = mapOf(
         "btc" to Crypto(
             "159QjydMa73R9qqceoN8hmHWjYNAKjeZ6y",
             R.drawable.ic_btc_qrcode,
-            R.string.dialog_crypto_title_btc
+            R.drawable.ic_btc,
+            R.string.dialog_crypto_title_btc,
+            R.string.dialog_crypto_title_short_btc
         ),
         "eth" to Crypto(
             "0xdc6d0754de7d3a02a14ab3ca7f7b5a85db45dbec",
             R.drawable.ic_eth_qrcode,
-            R.string.dialog_crypto_title_eth
+            R.drawable.ic_eth,
+            R.string.dialog_crypto_title_eth,
+            R.string.dialog_crypto_title_short_eth
         ),
         "usdt" to Crypto(
             "TK59BTuZUJQiNJ4iQDPFSEx4na3vYqnxE2",
             R.drawable.ic_usdt_qrcode,
-            R.string.dialog_crypto_title_usdt
+            R.drawable.ic_usdt,
+            R.string.dialog_crypto_title_usdt,
+            R.string.dialog_crypto_title_short_usdt
         )
     )
 

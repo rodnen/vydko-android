@@ -13,6 +13,7 @@ import com.rodnen.vydko.config.Provider
 import com.rodnen.vydko.config.SelectorSheet
 import com.rodnen.vydko.data.local.ThemeMode
 import com.rodnen.vydko.ui.common.OptionsBottomSheet
+import com.rodnen.vydko.ui.common.RowTrailing
 import com.rodnen.vydko.ui.common.SectionTitle
 import com.rodnen.vydko.ui.common.SettingsGroup
 import com.rodnen.vydko.ui.common.SettingsItem
@@ -93,7 +94,7 @@ private fun SettingsScreenContent(
                     icon = R.drawable.ic_database,
                     title = stringResource(R.string.provider),
                     value = provider.label,
-                    showChevron = true,
+                    trailing = RowTrailing.Chevron,
                     onClick = { sheet = SelectorSheet.PROVIDER }
                 ),
                 SettingsItem(
@@ -104,14 +105,14 @@ private fun SettingsScreenContent(
                     },
                     title = stringResource(R.string.theme),
                     value = themeLabel,
-                    showChevron = true,
+                    trailing = RowTrailing.Chevron,
                     onClick = { sheet = SelectorSheet.THEME }
                 ),
                 SettingsItem(
                     icon = R.drawable.ic_globe,
                     title = stringResource(R.string.language),
                     value = langLabel,
-                    showChevron = true,
+                    trailing = RowTrailing.Chevron,
                     onClick = { sheet = SelectorSheet.LANGUAGE }
                 ),
                 SettingsItem(
@@ -119,18 +120,32 @@ private fun SettingsScreenContent(
                     title = stringResource(R.string.outage_notifications),
                     value = if (notificationsEnabled) stringResource(R.string.enabled) else stringResource(R.string.disabled),
                     onClick = onNotifications,
-                    showArrow = true
+                    trailing = RowTrailing.Arrow,
                 )
             )
         )
 
         SectionTitle(stringResource(R.string.settings_section_other))
-        SettingsRow(R.drawable.ic_heart, stringResource(R.string.support_project), showArrow = true, onClick = onSupport)
         SettingsRow(
-            R.drawable.ic_info, stringResource(R.string.about_extension),
-            showDot = hasUpdate, showArrow = true, onClick = onAbout
+            icon = R.drawable.ic_heart,
+            title = stringResource(R.string.support_project),
+            trailing = RowTrailing.Arrow,
+            onClick = onSupport
         )
-        SettingsRow(R.drawable.ic_bug, stringResource(R.string.report_bug), danger = true, showArrow = true, onClick = onBugReport)
+        SettingsRow(
+            icon = R.drawable.ic_info,
+            title = stringResource(R.string.about_extension),
+            showDot = hasUpdate,
+            trailing = RowTrailing.Arrow,
+            onClick = onAbout
+        )
+        SettingsRow(
+            icon = R.drawable.ic_bug,
+            title = stringResource(R.string.report_bug),
+            danger = true,
+            trailing = RowTrailing.Arrow,
+            onClick = onBugReport
+        )
     }
 
     when (sheet) {

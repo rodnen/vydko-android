@@ -61,7 +61,10 @@
     <string name="dialog_support_intro">Якщо ти відкрив цю сторінку — значить, тобі небайдуже те, що я роблю. Я створюю та розвиваю цей застосунок, щоб він залишався зручним і корисним для тебе.</string>
     <string name="dialog_support_ask">Хочеш підтримати мою роботу фінансово або просто зробити мені приємне? Буду дуже вдячний за будь-яку підтримку. 💛</string>
     <string name="dialog_crypto_title_btc">Bitcoin</string>
+    <string name="dialog_crypto_title_short_btc">BTC</string>
     <string name="dialog_crypto_title_eth">Ethereum</string>
+    <string name="dialog_crypto_title_short_eth">ETH</string>
+    <string name="dialog_crypto_title_short_usdt">USDT</string>
     <string name="dialog_crypto_title_usdt">USDT</string>
     <string name="dialog_crypto_details">Реквізити для оплати</string>
     <string name="dialog_crypto_instructions">Відскануй QR-код або скопіюй адресу гаманця нижче, щоб надіслати підтримку.</string>

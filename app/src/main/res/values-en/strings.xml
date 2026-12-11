@@ -60,8 +60,10 @@
     <string name="dialog_support_thanks">Thank you for being here</string>
     <string name="dialog_support_intro">If you opened this page, you care about what I do. I build and improve this app to keep it useful and easy to use.</string>
     <string name="dialog_support_ask">Would you like to support my work or simply make my day? I would appreciate any support. 💛</string>
-    <string name="dialog_crypto_title_btc">Bitcoin</string>
+    <string name="dialog_crypto_title_short_btc">BTC</string>
     <string name="dialog_crypto_title_eth">Ethereum</string>
+    <string name="dialog_crypto_title_short_eth">ETH</string>
+    <string name="dialog_crypto_title_short_usdt">USDT</string>
     <string name="dialog_crypto_title_usdt">USDT</string>
     <string name="dialog_crypto_details">Payment details</string>
     <string name="dialog_crypto_instructions">Scan the QR code or copy the wallet address below to send support.</string>

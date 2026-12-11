@@ -1,7 +1,5 @@
+import java.time.LocalDate
 import java.util.Properties
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 plugins {
     alias(libs.plugins.android.application)
@@ -93,12 +91,12 @@ android {
         }
     }
 
+    val currentDate = LocalDate.now().toString()
     applicationVariants.all {
         val variant = this
+        val typeSuffix = if (variant.buildType.name == "release") "-release" else ""
         outputs.all {
             val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-            val typeSuffix = if (variant.buildType.name == "release") "-release" else ""
             output.outputFileName = "vydko-v${variant.versionName}$typeSuffix-$currentDate.apk"
         }
     }

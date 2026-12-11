@@ -147,7 +147,7 @@ private fun CryptoScreenContent(key: String, onToast: (UiText) -> Unit, onBack: 
                 }
             }
             SectionTitle(stringResource(R.string.dialog_crypto_deposit_address))
-            Text(info.address, color = c.text, fontSize = 14.sp, textAlign = TextAlign.Start,
+            Text(info.address, color = c.text, fontSize = 12.sp, textAlign = TextAlign.Start,
                 modifier =
                     Modifier
                         .fillMaxWidth()

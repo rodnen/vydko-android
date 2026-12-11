@@ -70,16 +70,36 @@ android {
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs.getByName("debug")
         }
+
+        create("alpha") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".alpha"
+            versionNameSuffix = "-alpha"
+            matchingFallbacks += listOf("release")
+        }
+
+        create("beta") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+            matchingFallbacks += listOf("release")
+        }
+
+        create("pre") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".pre"
+            versionNameSuffix = "-pre"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     applicationVariants.all {
         val variant = this
-        if (variant.buildType.name == "release") {
-            outputs.all {
-                val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-                val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                output.outputFileName = "vydko-v${variant.versionName}-release-$currentDate.apk"
-            }
+        outputs.all {
+            val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            val typeSuffix = if (variant.buildType.name == "release") "-release" else ""
+            output.outputFileName = "vydko-v${variant.versionName}$typeSuffix-$currentDate.apk"
         }
     }
 
